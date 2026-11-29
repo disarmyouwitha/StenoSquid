@@ -157,11 +157,10 @@ config ZMK_JAVELIN_STENO_QSPI_SCK_DIVIDER
     int "External flash clock divider (32 MHz / n)"
     depends on ZMK_JAVELIN_STENO_EXTERNAL_FLASH
     range 1 16
-    default 1
+    default 2
     help
-      The default divider of 1 runs the external flash at 32 MHz.
-      Increase the divider for hardware that needs a slower clock.
-      A divider of 16 gives 2 MHz.
+      The default divider of 2 runs the external flash at 16 MHz.
+      Use a divider of 1 for 32 MHz or 16 for 2 MHz.
 
 config ZMK_JAVELIN_STENO_FLASH_SETTLE_MS
     int "External flash rail settle time in milliseconds"
