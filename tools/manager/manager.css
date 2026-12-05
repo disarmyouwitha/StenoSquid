@@ -154,3 +154,5 @@ textarea { resize: vertical; }
 .editor-tools .editor-filter-label { flex: none; }
 
 .editor-tools .editor-search-label { flex: none; margin-left: auto; }
+
+.hint { color: var(--muted, #5f6b7a); font-size: 0.9em; margin: 0.5em 0; }

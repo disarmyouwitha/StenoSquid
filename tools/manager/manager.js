@@ -394,7 +394,19 @@ const factoryColors = {
   2: "#9bdef9", 3: "#63bbf3", 4: "#4a96e8", 5: "#5570dc", 6: "#3046a7", 7: "#e98658",
 };
 
+// Backups and repacks read every used block through the text console at roughly 17 KiB/s (a full 64 MiB keyboard took about an hour),
+// so warn only when a lot of data is stored (8 MiB or more, around 8 minutes).
+function warnIfLargeStore(map) {
+  const used = map.free_segments === null ? 0 : map.segments.length - map.free_segments;
+  const minutes = Math.round(used * 65536 / 17000 / 60 / 5) * 5;
+  for (const note of document.querySelectorAll("[data-large-store-warning]")) {
+    note.hidden = used < 128;
+    note.textContent = used < 128 ? "" : `This keyboard holds a lot of data. A backup or repack reads or rewrites all of it and can take about ${minutes} minutes: keep this tab open and the keyboard plugged in.`;
+  }
+}
+
 function showFlashMap(map, reclaimable = []) {
+  warnIfLargeStore(map);
   node("flash-map-error").hidden = true;
   const summary = node("flash-map-summary");
   summary.textContent = map.free_segments === null
