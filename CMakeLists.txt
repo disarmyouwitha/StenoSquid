@@ -1,3 +1,9 @@
+# nRF52 UF2 builds without Zephyr boot-mode retention need to pass the
+# stock ZMK Bootloader binding's reset type to the bootloader.
+if(CONFIG_SOC_SERIES_NRF52X AND CONFIG_REBOOT AND NOT CONFIG_RETENTION_BOOT_MODE)
+  target_sources(app PRIVATE src/steno_squid/uf2_reboot.c)
+endif()
+
 # Layer handling on the left half: dictionary hold and Practice. It does not
 # depend on the right half having a display.
 if(CONFIG_ZMK_JAVELIN_STENO AND CONFIG_ZMK_SPLIT_ROLE_CENTRAL)

@@ -43,3 +43,9 @@ goes on the `EXTRA_CONF_FILE` list of `~/steno-ws/build_nn.sh`.
 * Back up before any test that writes to the keyboard (the Manager's full backup, or `--backup-to` on the upload tools), and leave
   the keyboard with its dictionaries installed and enabled when you finish.
 * Hardware status: software bootloader entry verified on the handwired nice!nano and the 64 MiB Boardsource Left.
+
+
+On nRF52 builds without Zephyr boot-mode retention, StenoSquid writes the UF2
+marker before the CPU reset. The stock Studio **Bootloader** behavior and the
+USB lab command both use this path. On an older build, the Studio behavior can
+restart the application without mounting the UF2 drive.
