@@ -1288,8 +1288,7 @@ alignas(4) uint8_t incoming[512];
 void reboot_worker(k_work *){sys_reboot(SYS_REBOOT_COLD);}
 K_WORK_DELAYABLE_DEFINE(reboot_work,reboot_worker);
 #ifdef CONFIG_ZMK_STENO_SQUID_LAB_BOOTLOADER
-// Lab builds only: restart into the UF2 bootloader (the same reboot ZMK's &bootloader key does), so a build can be flashed
-// without touching the board. Dictionary flash and settings are untouched.
+// Restart into the UF2 bootloader without changing dictionaries or settings.
 void bootloader_worker(k_work *) {
 #if IS_ENABLED(CONFIG_RETENTION_BOOT_MODE)
     if (bootmode_set(BOOT_MODE_TYPE_BOOTLOADER) == 0) sys_reboot(SYS_REBOOT_WARM);

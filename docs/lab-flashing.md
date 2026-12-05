@@ -1,51 +1,32 @@
-# Flashing lab builds without touching the board
+# USB software bootloader
 
-A lab build can restart itself into the UF2 bootloader on request, so Claude, Codex or a script can flash the next build
-without anyone double-tapping reset.
+Every StenoSquid keyboard build includes a USB command for entering the UF2
+bootloader. Everyday, diagnostic, and measurement builds use the same commands.
+The restart preserves dictionary flash, bonds, and saved keymaps.
 
-## How it works
+| Half | USB interface | Bootloader command |
+| --- | --- | --- |
+| Left | Javelin HID console | `native_install lab-bootloader` |
+| Right | USB serial | `stenosquid-right-lab-bootloader` followed by a newline |
 
-* Firmware: `CONFIG_ZMK_STENO_SQUID_LAB_BOOTLOADER` adds the **USB-only** console command `native_install lab-bootloader`. It
-  replies `OK Entering the UF2 bootloader`, then sets the retained boot mode and reboots 300 ms later. On nRF52 boards without
-  Zephyr's boot-mode device, it sets the UF2 flag in GPREGRET directly. Dictionary flash and settings are untouched.
-* It is enabled by `config/boardsource-wireless-corne/lab-bootloader.conf`. The CI **Measure** builds (`*-Left-Measure`,
-  `*-Right-Measure`) include it and the workflow fails if it is missing. Default and release builds do not have it, and must not.
-* Host: `tools/bench/lab_flash.py` sends the command, waits for the bootloader drive (it carries `INFO_UF2.TXT`), copies the UF2 and
-  waits for the keyboard to enumerate again. It works on Windows, macOS and Linux (needs `pip install hidapi`).
+The left command replies `OK Entering the UF2 bootloader` and reboots after the
+reply. The right serial command reboots directly. Both are wired USB commands.
+On nRF52 builds without Zephyr boot-mode retention, StenoSquid writes the UF2
+marker before resetting the controller. The Studio **Bootloader** binding uses
+the same reboot path.
 
-## Use it
-
-1. Flash a Measure UF2 (from the CI run's artifacts, or a local build) onto the board **by hand once** (double-tap reset, copy the
-   file). Any build with the command works as the starting point.
-2. From then on:
+Use the matching UF2 and check which half owns the drive before copying. With
+the command already present, the macOS Boardsource workflow is:
 
 ```sh
-python3 tools/bench/lab_flash.py path/to/NEXT.uf2            # one keyboard plugged in
-python3 tools/bench/lab_flash.py NEXT.uf2 --serial 4F...     # pick one when both halves are plugged in
-python3 tools/bench/lab_flash.py NEXT.uf2 --drive /Volumes/NICENANO   # board already in the bootloader
+python3 tools/bench/lab_flash.py Boardsource-Left.uf2 --serial LEFT_USB_SERIAL
+python3 tools/bench/lab_flash.py Boardsource-Right.uf2 --right --serial RIGHT_USB_SERIAL
 ```
 
-3. A build **without** the command must be flashed by hand again, and the script says so. Always keep a Measure (or other
-   lab-bootloader) build as the thing you flash next, or the autonomy ends.
+The helper uses `hidapi` for left USB HID and `pyserial` for right USB serial.
+For a half already in UF2 mode, pass the verified `--drive` rather than issuing
+the command again. An installed firmware that predates the command needs one
+initial recovery flash through that board's existing bootloader entry method.
 
-On macOS the bootloader can disconnect during the last write and report an I/O error. With a known serial, the script waits
-for that keyboard to return and asks you to verify the installed firmware before continuing.
-
-## Local builds
-
-`tools/ci/build_local_boardsource.sh OUT [extra conf;] [overlay]` mirrors the CI Boardsource recipe in the WSL workspace.
-Append `config/boardsource-wireless-corne/lab-bootloader.conf` to the extra conf. For the handwired nice!nano the same fragment
-goes on the `EXTRA_CONF_FILE` list of `~/steno-ws/build_nn.sh`.
-
-## Rules
-
-* Only flash a board the owner has agreed to flash. The 64 MiB Boardsource is the owner's daily driver: ask before touching it.
-* Back up before any test that writes to the keyboard (the Manager's full backup, or `--backup-to` on the upload tools), and leave
-  the keyboard with its dictionaries installed and enabled when you finish.
-* Hardware status: software bootloader entry verified on the handwired nice!nano and the 64 MiB Boardsource Left.
-
-
-On nRF52 builds without Zephyr boot-mode retention, StenoSquid writes the UF2
-marker before the CPU reset. The stock Studio **Bootloader** behavior and the
-USB lab command both use this path. On an older build, the Studio behavior can
-restart the application without mounting the UF2 drive.
+CI checks the generated configuration of both halves before packaging release
+firmware. Standalone hardware probes are outside the keyboard release matrix.

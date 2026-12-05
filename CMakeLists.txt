@@ -1,3 +1,6 @@
+target_sources_ifdef(CONFIG_ZMK_STENO_SQUID_RIGHT_LAB_BOOTLOADER app PRIVATE
+    src/steno_squid/right_lab_bootloader.c)
+
 # nRF52 UF2 builds without Zephyr boot-mode retention need to pass the
 # stock ZMK Bootloader binding's reset type to the bootloader.
 if(CONFIG_SOC_SERIES_NRF52X AND CONFIG_REBOOT AND NOT CONFIG_RETENTION_BOOT_MODE)

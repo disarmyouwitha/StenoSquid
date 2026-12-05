@@ -257,7 +257,7 @@ jobs:
                 args+=("-DEXTRA_DTC_OVERLAY_FILE=$repo/config/boardsource-wireless-corne/logging.overlay")
               fi
               if [ "${{ matrix.measure }}" = "true" ]; then
-                conf="$conf;$repo/config/boardsource-wireless-corne/phase1-everyday.conf;$repo/config/boardsource-wireless-corne/transfer.conf;$repo/config/boardsource-wireless-corne/memory.conf;$repo/config/boardsource-wireless-corne/lab-bootloader.conf"
+                conf="$conf;$repo/config/boardsource-wireless-corne/phase1-everyday.conf;$repo/config/boardsource-wireless-corne/transfer.conf;$repo/config/boardsource-wireless-corne/memory.conf"
               fi
               args+=("-DBOARD_ROOT=$GITHUB_WORKSPACE/vendor"
                      "-DZMK_CONFIG=$repo/config/boardsource-wireless-corne"
@@ -294,7 +294,7 @@ jobs:
                        "-DEXTRA_DTC_OVERLAY_FILE=$split/logging.overlay")
               fi
               if [ "${{ matrix.measure }}" = "true" ]; then
-                args+=("-DEXTRA_CONF_FILE=$repo/config/boardsource-wireless-corne/phase1-everyday.conf;$repo/config/boardsource-wireless-corne/transfer.conf;$repo/config/boardsource-wireless-corne/memory.conf;$repo/config/boardsource-wireless-corne/lab-bootloader.conf")
+                args+=("-DEXTRA_CONF_FILE=$repo/config/boardsource-wireless-corne/phase1-everyday.conf;$repo/config/boardsource-wireless-corne/transfer.conf;$repo/config/boardsource-wireless-corne/memory.conf")
               fi
               ;;
           esac
@@ -305,19 +305,35 @@ jobs:
           set -o pipefail
           west build -s "$source" -d "$GITHUB_WORKSPACE/out" -b "$board" "${snippet[@]}" -- "${args[@]}" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
+          config="$GITHUB_WORKSPACE/out/zephyr/.config"
+          command=""
           case "${{ matrix.name }}" in
-            *-Left-Default|*-Left-Diagnostic|*-Left-Measure)
-              config="$GITHUB_WORKSPACE/out/zephyr/.config"
-              expected='CONFIG_ZMK_STENO_SQUID_NATIVE_STORE=y'
-              if ! awk -v expected="$expected" '$0 == expected { found = 1 } END { exit !found }' "$config"; then
-                echo "::error::Left firmware must use the Native dictionary store"
-                exit 1
-              fi
+            *-Left-*)
+              required=(CONFIG_ZMK_STENO_SQUID_NATIVE_STORE=y CONFIG_ZMK_STENO_SQUID_LAB_BOOTLOADER=y)
+              command=lab-bootloader
+              ;;
+            *-Right-*)
+              required=(CONFIG_ZMK_STENO_SQUID_RIGHT_LAB_BOOTLOADER=y)
+              command=stenosquid-right-lab-bootloader
+              ;;
+            *)
+              # Standalone hardware probes are not keyboard firmware.
+              required=()
               ;;
           esac
+          for expected in "${required[@]}"; do
+            if ! grep -Fxq "$expected" "$config"; then
+              echo "::error::Keyboard firmware is missing $expected"
+              exit 1
+            fi
+          done
+          if [ -n "$command" ] && ! strings "$GITHUB_WORKSPACE/out/zephyr/zmk.elf" | grep -Fx "$command"; then
+            echo "::error::Keyboard firmware is missing the linked $command command"
+            exit 1
+          fi
           case "${{ matrix.name }}" in
             *-Left-Measure)
-              for expected in CONFIG_ZMK_STENO_SQUID_NATIVE_DICTIONARIES=32 CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION=y CONFIG_ZMK_STENO_SQUID_MEMORY_DIAGNOSTICS=y CONFIG_ZMK_STENO_SQUID_LAB_BOOTLOADER=y; do
+              for expected in CONFIG_ZMK_STENO_SQUID_NATIVE_DICTIONARIES=32 CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION=y CONFIG_ZMK_STENO_SQUID_MEMORY_DIAGNOSTICS=y; do
                 if ! awk -v expected="$expected" '$0 == expected { found = 1 } END { exit !found }' "$config"; then
                   echo "::error::Measurement firmware is missing $expected"
                   exit 1

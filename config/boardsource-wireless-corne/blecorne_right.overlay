@@ -8,3 +8,9 @@
     };
 
 };
+
+&zephyr_udc0 {
+    squid_right_lab_uart: squid_right_lab_uart {
+        compatible = "zephyr,cdc-acm-uart";
+    };
+};

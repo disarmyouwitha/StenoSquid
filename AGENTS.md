@@ -17,3 +17,14 @@ and report which checks actually ran.
 Flash only the requested hardware. Identify the target by its application USB
 serial and verify the bootloader volume before writing. Preserve settings and
 dictionary storage. See [lab flashing](docs/lab-flashing.md).
+
+## Software bootloader is required
+
+Every StenoSquid keyboard firmware version, including every everyday, diagnostic,
+and measurement build, must provide its half's USB software bootloader command.
+Left uses "native_install lab-bootloader" over USB HID. Right uses
+"stenosquid-right-lab-bootloader" over USB serial. Keep both in ordinary builds.
+Do not make them depend on an optional lab fragment or publish firmware that
+requires pressing RESET for the next update. CI must check the generated
+configuration and linked firmware for both halves of each supported board and
+fail when a command is missing. Standalone hardware probes are exempt.

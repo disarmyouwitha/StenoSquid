@@ -157,8 +157,7 @@ Add `config/boardsource-wireless-corne/phase1-everyday.conf` to the everyday
 left build's extra configuration files to open the 32-slot qualification pool
 with normal firmware. Use `config/boardsource-wireless-corne/phase1-replay.conf`
 for the instrumented device checks and keyboard replay below. For replay on the
-64 MiB Boardsource, use the standard left-half configuration with this fragment
-and the optional `lab-bootloader.conf`. The build combining replay with the
+64 MiB Boardsource, use the standard left-half configuration with this fragment. The build combining replay with the
 experimental startup profiling fragments faulted before opening the pool.
 
 ```sh
