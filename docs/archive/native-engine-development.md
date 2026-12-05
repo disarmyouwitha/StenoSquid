@@ -452,7 +452,7 @@ factory-image and storage-source SHA-256; compilation uses the selected header t
 Sources changing mid-run invalidate the report. The small automatic regression also
 checks that an alternate header directory actually controls compilation.
 
-[Recorded 5,000-entry comparison](../benchmarks/native-import-benchmark.json), with the same input
+[Recorded 5,000-entry comparison](benchmarks/native-import-benchmark.json), with the same input
 and factory image in each run:
 
 | Metric | Retention baseline | Sorted recent edits |
@@ -477,7 +477,7 @@ The same strict-NOR runner completed all **147,424** canonical outlines from the
 pinned Plover JSON, merged into the personal dictionary while all six factory
 compact bases remained installed. A fresh device/store instance reconstructed the
 catalogs and verified every committed translation with no writes during checking.
-The protected final sector was unchanged. [Raw report](../benchmarks/native-import-benchmark.json)
+The protected final sector was unchanged. [Raw report](benchmarks/native-import-benchmark.json)
 includes source/dataset/image/storage SHA-256 and the exact counters.
 
 - Nine 64 KiB pool segments remained free: 589,824 bytes, including the allocator's

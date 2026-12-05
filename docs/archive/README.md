@@ -13,4 +13,7 @@ These records describe earlier builds and design proposals. See the
   records benchmark fixtures, firmware checkpoints, and physical validation.
 - [Storage decision](dictionary-storage-decision.md) and
   [benchmark report](dictionary-benchmark-report.md) record the original
-  format comparison and link to the [raw data](../benchmarks/).
+  format comparison and link to the [raw data](benchmarks/).
+
+- [Bluetooth transfer measurements and proposed qualification](bluetooth-transfer-research.md)
+- [Bench tool workflows and historical measurements](bench-tools.md)

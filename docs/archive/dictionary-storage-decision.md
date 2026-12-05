@@ -21,7 +21,7 @@ reverse keys**, including overlapping outlines and repeated translations, then
 checks the serialized index contents. These images are experiments, never
 firmware upload files. The model source hash, source revisions, input hashes,
 image hashes and detailed component accounting are in
-[the decision evidence](../benchmarks/candidate-a-footprint.json).
+[the decision evidence](benchmarks/candidate-a-footprint.json).
 
 Each record extends today's eight-byte record header with a four-byte dictionary
 ID, four bytes per stroke, and four-byte-aligned UTF-8 text. Shared forward and

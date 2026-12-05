@@ -72,8 +72,8 @@ journal and index changes.
 | Plover fixture, 147,424 entries | 2,339,624 | 36 |
 | Synthetic fixture, 200,000 entries | 1,931,932 | 30 |
 
-[Capacity measurements](benchmarks/lean-snapshot-capacity.json) ·
-[Offline repack measurements](benchmarks/offline-repack-capacity.json)
+[Capacity measurements](archive/benchmarks/lean-snapshot-capacity.json) ·
+[Offline repack measurements](archive/benchmarks/offline-repack-capacity.json)
 
 ## Backup and USB recovery
 

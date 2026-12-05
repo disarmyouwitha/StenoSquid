@@ -33,7 +33,7 @@ python3 tools/bench/snapshot_feasibility.py --full --output build/adaptive-snaps
 python3 tools/tests/test_native_stage.py
 ```
 
-[JSON measurements](../benchmarks/adaptive-snapshot-gate-a.json) and [CSV measurements](../benchmarks/adaptive-snapshot-gate-a.csv) record pinned hashes, compiled bytes, record and index estimates, and contiguous-run and total-space checks. All successful staged cases compared every translation after reconstructing the image. The original legacy `TestConstantCost(190000)` passed with 37 free segments, up to six program calls to add, one to remove, and 2,084 open reads. That fixture uses arbitrary 32-bit keys, so its result is a separate reference. The Native/JSC4 synthetic corpus round-trips through the real outline parser.
+[JSON measurements](benchmarks/adaptive-snapshot-gate-a.json) and [CSV measurements](benchmarks/adaptive-snapshot-gate-a.csv) record pinned hashes, compiled bytes, record and index estimates, and contiguous-run and total-space checks. All successful staged cases compared every translation after reconstructing the image. The original legacy `TestConstantCost(190000)` passed with 37 free segments, up to six program calls to add, one to remove, and 2,084 open reads. That fixture uses arbitrary 32-bit keys, so its result is a separate reference. The Native/JSC4 synthetic corpus round-trips through the real outline parser.
 
 The strict NOR stage test cuts writes at 57 flash boundaries with two tear lengths and checks recovery, dictionary IDs/order/selections and unrelated entries. The firmware also checks staged extent CRCs and uses the normal Native dictionary adapter for forward lookup. Hardware latency and power-cut acceptance remain open. Gate A host timings do not predict typing latency.
 
@@ -141,7 +141,7 @@ python3 tools/bench/snapshot_churn.py --output build/adaptive-snapshot/churn.jso
 python3 tools/bench/snapshot_churn.py --baseline 50000 --output build/adaptive-snapshot/churn-50k.json
 ```
 
-[10K fixture results](../benchmarks/adaptive-snapshot-churn.csv) · [50K fixture results](../benchmarks/adaptive-snapshot-churn-50k.csv)
+[10K fixture results](benchmarks/adaptive-snapshot-churn.csv) · [50K fixture results](benchmarks/adaptive-snapshot-churn-50k.csv)
 
 Manager previews named imports as compact snapshots. The preview shows the compiled size, added blocks, and temporary staging blocks. The planner also checks room for a future same-size consolidation. The approved plan is recomputed before publication. Source changes, appended edits, changed catalogs, or different occupied blocks invalidate the approval. Leave the name blank to add entries to the personal dictionary through the shared journal.
 
@@ -174,7 +174,7 @@ python3 tools/storage/native_snapshot.py additional.json --convert-personal --se
 
 Append `--stage` after reviewing the contiguous extent requirement and the total staging segments. The second form fills missing outlines from Plover JSON. Local sets and tombstones win. The same catalog row keeps its ID, name, priority and enabled flag. Existing sets become the compact baseline and existing tombstones stay in the shared overlay. Further adds, replacements and removals use that overlay. Use `--consolidate --name user_dictionary` to fold subsequent edits into a new baseline. The bulk clear command remains unavailable for compact personal dictionaries.
 
-The [personal capacity report](../benchmarks/personal-snapshot-capacity.json) validates every translation for Plover and the legal 200,000-entry target. A nearly full journal may leave too little contiguous room to preserve the old root while staging. The full Plover journal fixture left 29 contiguous segments and was refused. Both large compact images fit on the pinned factory pool using fill-only conversion, with no clean install. A fixture with 158 free segments but a seven-segment largest run refused both images. A small real Native transaction recovered across 92 simulated flash boundaries with two tear lengths, preserving the disabled flag, priority, ID and tombstone.
+The [personal capacity report](benchmarks/personal-snapshot-capacity.json) validates every translation for Plover and the legal 200,000-entry target. A nearly full journal may leave too little contiguous room to preserve the old root while staging. The full Plover journal fixture left 29 contiguous segments and was refused. Both large compact images fit on the pinned factory pool using fill-only conversion, with no clean install. A fixture with 158 free segments but a seven-segment largest run refused both images. A small real Native transaction recovered across 92 simulated flash boundaries with two tear lengths, preserving the disabled flag, priority, ID and tombstone.
 
 ## Lean compact storage and search capabilities
 
@@ -222,7 +222,7 @@ staging both corpora. Run it after preparing the pinned dictionaries.
 python3 tools/tests/test_native_compact_capacity.py
 ```
 
-[Capacity gate output](../benchmarks/lean-snapshot-capacity.json)
+[Capacity gate output](benchmarks/lean-snapshot-capacity.json)
 
 ## USB recovery on a spare
 
@@ -317,7 +317,7 @@ For the 147,424-entry Plover personal journal, repacking used 111 segments
 instead of 226 and expanded the largest free run from 29 to 144 segments.
 All 438,827 effective per-dictionary entries and 243,093 active priority winners
 matched. An already lean 200,000-entry personal snapshot kept its 105 used
-segments. [Repack capacity report](../benchmarks/offline-repack-capacity.json)
+segments. [Repack capacity report](benchmarks/offline-repack-capacity.json)
 
 #### Guarded USB repack and spare recovery
 

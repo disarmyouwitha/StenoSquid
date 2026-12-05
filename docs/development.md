@@ -25,10 +25,9 @@ Missing dependencies fail the checks rather than silently skipping them.
 Use `--full` for the longer personal-dictionary power-loss model.
 
 CI prepares pinned factory dictionaries, runs the full host suite and Linux
-sanitizers, and builds eight firmware and probe variants. Version tags publish
+sanitizers, and builds the firmware and probe variants. Version tags publish
 the four everyday UF2s and the Manager ZIP after checks pass. Ordinary branch
 pushes leave published releases in place.
-
 
 Use focused tests for routine maintenance. The complete test and build matrix
 runs in CI. Consult the [benchmark archive](archive/README.md) when investigating

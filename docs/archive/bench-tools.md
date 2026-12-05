@@ -34,7 +34,7 @@ Builds and validates three host-only shared-log byte images and writes
 index allocations, lower bounds and staging assumptions are reported separately.
 The `.bin` files are never uploadable keyboard images. This experiment does not
 implement catalog recovery or GC; it evaluates space before investing in them.
-See [the resulting decision](../../docs/archive/dictionary-storage-decision.md).
+See [the resulting decision](dictionary-storage-decision.md).
 
 ## 2. Read-only hardware baseline
 
@@ -105,7 +105,7 @@ Do not turn this initial baseline into a capacity or zero-stroke-loss promise.
 ## Candidate B reference prototype
 
 The next host-only correctness stage lives under `tools/storage/`. See
-[its design, commands and limits](../../docs/archive/hybrid-storage-prototype.md).
+[its design, commands and limits](hybrid-storage-prototype.md).
 It is independent of the diagnostic firmware and never accesses real USB/flash.
 
 ## 64 MiB dictionary qualification
@@ -231,17 +231,17 @@ The profiled 64 MiB left build at 32 MHz reached ready 38.1 seconds after USB
 appeared following a UF2 update. The journal scan took 9.1 seconds, the index
 passes took 7.6 and 9.8 seconds, and catalog selection and live journal recovery
 took 11.1 seconds. All 1,204,247 counted reads used mapped QSPI. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-after-uf2.json).
+[post-UF2 trace](benchmarks/phase1-startup-profile-after-uf2.json).
 
 The physical off/on attempt hit a USB disconnect and recorded events from two
 boots, so it is excluded from timing comparisons. A fresh read of the surviving
 boot trace showed both roots rejected before journal scanning and the flash
 reported unavailable at 1.346 seconds of uptime. See the
-[attempt](../../docs/benchmarks/phase1-startup-profile-physical-attempt.json) and
-[cold-boot trace](../../docs/benchmarks/phase1-startup-profile-cold-unavailable.json).
+[attempt](benchmarks/phase1-startup-profile-physical-attempt.json) and
+[cold-boot trace](benchmarks/phase1-startup-profile-cold-unavailable.json).
 An explicit USB status check later woke the idle flash. The second full open
 took 68.3 seconds from QSPI start to ready and recovered generation 2 with all
-32 dictionaries. See the [recovery trace](../../docs/benchmarks/phase1-startup-profile-recovery.json).
+32 dictionaries. See the [recovery trace](benchmarks/phase1-startup-profile-recovery.json).
 
 Reusing the decoded journal key during live recovery and reading 16 index
 addresses at a time reduced logical reads in the full-pool host simulation
@@ -250,21 +250,21 @@ reads fell from 1,204,247 to 974,136, while the wait after USB appeared fell
 from 38.1 to 36.9 seconds. The forward and reverse passes were 1.6 seconds
 faster together. Catalog selection and live journal recovery still took
 11.2 seconds despite fewer calls. This is above the five-second target.
-See the [candidate post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-candidate-after-uf2.json).
+See the [candidate post-UF2 trace](benchmarks/phase1-startup-profile-candidate-after-uf2.json).
 
 On a physical off/on test of the candidate, root 0 rejected the reverse index
 at `0x03e90000`, and root 1 rejected the forward index at `0x03e40000`.
 Both rejections occurred during extent CRC validation with mapped QSPI reads.
 Flash reported unavailable at 1.631 seconds of uptime. The passive observer
 did not report ready within 150 seconds. See the
-[candidate cold trace](../../docs/benchmarks/phase1-startup-profile-candidate-cold.json).
+[candidate cold trace](benchmarks/phase1-startup-profile-candidate-cold.json).
 An explicit USB status request triggered another full open. Javelin was ready
 68.0 seconds later. Readback verified all 640,192 bytes of the two rejected
 indexes against the original fixture, with both CRCs matching. The catalog
 was also byte-identical, all 233 fixture lookups passed, and both roots were
 valid. The board was left with the candidate and all 32 dictionaries loaded.
-See the [recovery trace](../../docs/benchmarks/phase1-startup-profile-candidate-recovery.json)
-and the [readback report](../../docs/benchmarks/phase1-startup-profile-candidate-readback.json).
+See the [recovery trace](benchmarks/phase1-startup-profile-candidate-recovery.json)
+and the [readback report](benchmarks/phase1-startup-profile-candidate-readback.json).
 
 The same-boot diagnostic at 32 MHz reproduced the failure. One root rejected
 a journal at `0x039f0000`. The other rejected the forward index at
@@ -273,11 +273,11 @@ mapped read returned `0x64c9da5f`, uncached DMA returned `0xb5ffc392`, and
 the uncached mapped repeat returned `0xbf07df31`. The three completed reads
 disagreed with each other and with the expected CRC before the firmware
 reported flash unavailable. This rules out a failure limited to mapped reads
-in this run. See the [cold diagnostic trace](../../docs/benchmarks/phase1-startup-profile-dma-pair-cold.json).
+in this run. See the [cold diagnostic trace](benchmarks/phase1-startup-profile-dma-pair-cold.json).
 After the flash idled, a USB status request triggered another full open.
 Javelin was ready in 68.6 seconds. Both roots validated, all 32 dictionaries
 were loaded with 17 free blocks, and all 233 fixture lookups passed. See the
-[recovery trace](../../docs/benchmarks/phase1-startup-profile-dma-pair-recovery.json).
+[recovery trace](benchmarks/phase1-startup-profile-dma-pair-recovery.json).
 
 The 16 MHz control adds only `CONFIG_ZMK_JAVELIN_STENO_QSPI_SCK_DIVIDER=2`
 to the otherwise identical 32-slot diagnostic build. Following UF2, it
@@ -285,8 +285,8 @@ reached ready in 37.0 seconds versus 36.6 seconds at 32 MHz. All 233 fixture
 lookups passed, both roots validated, and 17 blocks were free. The recorder
 observed no physical off/on during this run, so it gives no evidence about
 whether the lower clock avoids the cold-start failure. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-16mhz-after-uf2.json)
-and [lookup report](../../docs/benchmarks/phase1-startup-profile-16mhz-lookups.json).
+[post-UF2 trace](benchmarks/phase1-startup-profile-16mhz-after-uf2.json)
+and [lookup report](benchmarks/phase1-startup-profile-16mhz-lookups.json).
 
 On the next user-reported reboot, the 16 MHz control passed the first full
 open. Flash reported ready at 91.295 seconds of device uptime, or 90.537
@@ -297,7 +297,7 @@ fixture lookups passing. The host started collecting after USB was already
 connected, so there is no USB-to-ready measurement for this run. This single
 pass differs from the repeated 32 MHz cold-start rejection. More paired
 reboots are needed to determine whether the clock accounts for the difference.
-See the [reboot trace](../../docs/benchmarks/phase1-startup-profile-16mhz-reboot.json).
+See the [reboot trace](benchmarks/phase1-startup-profile-16mhz-reboot.json).
 
 A second physical cold boot at 16 MHz also passed on the first full open.
 Ready arrived at 37.436 seconds of device uptime with exactly the same
@@ -306,7 +306,7 @@ forward validation 6.989 seconds, reverse validation 9.179 seconds, and
 catalog selection plus live journal recovery 10.815 seconds. Both roots
 validated and all 233 lookups passed, with all 32 dictionaries and 17 free
 blocks. Keep both timings as the baseline for the DMA candidate.
-See the [second cold-boot trace](../../docs/benchmarks/phase1-startup-profile-16mhz-cold-02.json).
+See the [second cold-boot trace](benchmarks/phase1-startup-profile-16mhz-cold-02.json).
 
 
 The next timing candidate appends `phase1-boot-dma.conf` to the same left
@@ -339,9 +339,9 @@ physical run, the forward and reverse index passes took 23.5 seconds combined,
 versus 16.2 seconds in the faster control. Both roots validated, and all 233
 fixture lookups passed with 32 dictionaries loaded and 17 free blocks. The
 candidate does not establish a boot-time improvement or meet the 10-second
-full-pool target. See the [post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-dma-ahead-after-uf2.json),
-[cold trace](../../docs/benchmarks/phase1-startup-profile-dma-ahead-cold.json),
-and [lookup results](../../docs/benchmarks/phase1-startup-profile-dma-ahead-lookups.json).
+full-pool target. See the [post-UF2 trace](benchmarks/phase1-startup-profile-dma-ahead-after-uf2.json),
+[cold trace](benchmarks/phase1-startup-profile-dma-ahead-cold.json),
+and [lookup results](benchmarks/phase1-startup-profile-dma-ahead-lookups.json).
 
 The separate recovery-reuse candidate appends `phase1-boot-reuse.conf` to the
 16 MHz profile build and uses mapped QSPI. It constructs live recovery state
@@ -357,8 +357,8 @@ The work between root validation and catalog ready took 15 milliseconds,
 versus 10.8 seconds in the faster cold control. Both roots validated, all 233
 fixture lookups passed, and the board retained 32 dictionaries and 17 free
 blocks. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-reuse-recovery-after-uf2.json)
-and [lookup results](../../docs/benchmarks/phase1-startup-profile-reuse-recovery-lookups.json).
+[post-UF2 trace](benchmarks/phase1-startup-profile-reuse-recovery-after-uf2.json)
+and [lookup results](benchmarks/phase1-startup-profile-reuse-recovery-lookups.json).
 
 On the next user-reported reboot, the candidate reached ready on the first
 open at 32.675 seconds of device uptime, versus the 37.436- and 91.295-second
@@ -367,7 +367,7 @@ took 18.333 seconds combined, and catalog selection after validation took
 14 milliseconds. Both roots validated, and all 233 lookups passed with 32
 dictionaries and 17 blocks free. The recorder attached after USB enumeration,
 so no USB-to-ready interval was measured. See the
-[reboot trace](../../docs/benchmarks/phase1-startup-profile-reuse-recovery-reboot.json).
+[reboot trace](benchmarks/phase1-startup-profile-reuse-recovery-reboot.json).
 
 The next two 16 MHz comparison builds keep recovery reuse enabled. The first
 adds `phase1-boot-index.conf` to batch index record key reads and reuse the
@@ -420,10 +420,10 @@ took 12.4 and 13.0 seconds. The mapped index passes grew from 13.6 to 49.2
 seconds on the cold run. The cold run reopened generation 2 on the first
 try, the catalog matched the original fixture, and all 233 lookups passed.
 The layout-map command timed out, so free blocks were not measured in this run.
-See the [index trace](../../docs/benchmarks/phase1-startup-profile-index-after-uf2.json),
-[combined post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-index-dma-after-uf2.json),
-[cold trace](../../docs/benchmarks/phase1-startup-profile-index-dma-cold.json), and
-[lookup results](../../docs/benchmarks/phase1-startup-profile-index-dma-lookups.json).
+See the [index trace](benchmarks/phase1-startup-profile-index-after-uf2.json),
+[combined post-UF2 trace](benchmarks/phase1-startup-profile-index-dma-after-uf2.json),
+[cold trace](benchmarks/phase1-startup-profile-index-dma-cold.json), and
+[lookup results](benchmarks/phase1-startup-profile-index-dma-lookups.json).
 
 The full-pool ceiling is now 20 seconds from power-on to Javelin ready. The
 next comparison returns to 32 MHz and appends `phase1-boot-hfxo.conf` to the
@@ -441,7 +441,7 @@ The first 32 MHz lab build timed out while waiting for Zephyr's clock-ready
 notification. It stopped before any flash read. The revised check holds the
 same clock-manager reservation, verifies the oscillator through Nordic's
 clock status, and falls back to the normal validated open on timeout.
-See the [initial clock-request trace](../../docs/benchmarks/phase1-startup-profile-hfxo-request-timeout.json).
+See the [initial clock-request trace](benchmarks/phase1-startup-profile-hfxo-request-timeout.json).
 
 The revised 32 MHz crystal-clock candidate confirmed HFXO before flash
 startup. It reached flash ready at 22.990 seconds of uptime after UF2 and
@@ -453,9 +453,9 @@ that host-side failure. Retrying separately confirmed generation 2, a
 byte-identical catalog, 32 dictionaries, 17 free blocks, and all 233 fixture
 lookups. The candidate passed this cold-open integrity check and exceeded the
 20-second ceiling by 2.957 seconds. One cold boot does not qualify the clock
-workaround. See the [post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-hfxo-after-uf2.json),
-[cold trace](../../docs/benchmarks/phase1-startup-profile-hfxo-cold.json), and
-[verification results](../../docs/benchmarks/phase1-startup-profile-hfxo-lookups.json).
+workaround. See the [post-UF2 trace](benchmarks/phase1-startup-profile-hfxo-after-uf2.json),
+[cold trace](benchmarks/phase1-startup-profile-hfxo-cold.json), and
+[verification results](benchmarks/phase1-startup-profile-hfxo-lookups.json).
 
 The next 32 MHz build adds `phase1-boot-journal-blocks.conf`. The sequential
 journal scan borrows the existing 2 KiB export buffer while the flash lock is
@@ -472,9 +472,9 @@ power-off. It confirmed HFXO on both boots. The journal scan took 8.741 and
 from 11.526 to 47.563 seconds with identical read counts. On the cold run,
 the catalog matched the fixture byte for byte and all 233 lookups passed.
 The layout-map query timed out. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-hfxo-blocks-after-uf2.json),
-[cold trace](../../docs/benchmarks/phase1-startup-profile-hfxo-blocks-cold.json),
-and [lookup results](../../docs/benchmarks/phase1-startup-profile-hfxo-blocks-lookups.json).
+[post-UF2 trace](benchmarks/phase1-startup-profile-hfxo-blocks-after-uf2.json),
+[cold trace](benchmarks/phase1-startup-profile-hfxo-blocks-cold.json),
+and [lookup results](benchmarks/phase1-startup-profile-hfxo-blocks-lookups.json).
 
 For an index-transport comparison, append `phase1-boot-index-dma.conf` to
 that build. It keeps the 2 KiB DMA journal scan and substitutes 256-byte DMA
@@ -491,9 +491,9 @@ index passes took 14.096 and 14.105 seconds, compared with 11.526 and
 run reopened on the first try, matched the original catalog byte for byte,
 passed all 233 lookups, and retained 32 dictionaries and 17 free blocks.
 The 20-second power-on ceiling remains open. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-startup-profile-hfxo-index-dma-after-uf2.json),
-[cold trace](../../docs/benchmarks/phase1-startup-profile-hfxo-index-dma-cold.json), and
-[lookup results](../../docs/benchmarks/phase1-startup-profile-hfxo-index-dma-lookups.json).
+[post-UF2 trace](benchmarks/phase1-startup-profile-hfxo-index-dma-after-uf2.json),
+[cold trace](benchmarks/phase1-startup-profile-hfxo-index-dma-cold.json), and
+[lookup results](benchmarks/phase1-startup-profile-hfxo-index-dma-lookups.json).
 
 ### 16 MiB runtime loss
 
@@ -502,7 +502,7 @@ while Javelin showed No Dict. The retained trace shows three successful
 opens within one boot. The latest completed at 1,116,524 ms of device
 uptime. The console later reported that dictionary flash was unavailable.
 This captures loss after a successful open, with the original fault site
-still unknown. See the [live trace](../../docs/benchmarks/phase1-16mib-live-no-dict.json).
+still unknown. See the [live trace](benchmarks/phase1-16mib-live-no-dict.json).
 
 The reliability candidate resets the background CRC scan state when the
 store closes or fully reopens. A fault on a previously mapped store asks
@@ -516,7 +516,7 @@ The original generation 3 opened and stayed ready during a 75-second USB
 observation. Both enabled personal translations matched the stored entries.
 The full open checked the bases, so this run did not exercise the early
 background scan used after a trusted-base open.
-See the [post-UF2 observation](../../docs/benchmarks/phase1-16mib-recovery-after-uf2.json).
+See the [post-UF2 observation](benchmarks/phase1-16mib-recovery-after-uf2.json).
 
 After physically switching the left half off and back on, the dictionary
 opened at 1.092 seconds of device uptime. At 103.938 seconds the trace
@@ -525,7 +525,7 @@ flash became ready 52 ms after that resume began. Both personal entries
 still resolved, with no recorded scrub or runtime flash fault. The trace
 records scan errors only, and the scan can wait while flash is suspended.
 The test verified USB idle resume. A Bluetooth deep-sleep wake remains
-unverified. See the [cold trace](../../docs/benchmarks/phase1-16mib-recovery-cold.json).
+unverified. See the [cold trace](benchmarks/phase1-16mib-recovery-cold.json).
 
 On the Bluetooth reproduction build, read `native_install boot-profile <index>`
 over USB before resetting the left half. `lookup_outline_error` and
@@ -560,8 +560,8 @@ the newer root last so it can reuse its staged journal state. The next
 physical cold boot reached ready at 41.835 seconds with zero reads between
 the last root validation and catalog selection. All 233 fixture probes
 behaved as expected for the current enable flags. Both root validation
-passes still ran. See the [baseline](../../docs/benchmarks/phase1-64mib-distinct-catalog-cold.json)
-and [cold retest](../../docs/benchmarks/phase1-64mib-newest-last-cold.json).
+passes still ran. See the [baseline](benchmarks/phase1-64mib-distinct-catalog-cold.json)
+and [cold retest](benchmarks/phase1-64mib-newest-last-cold.json).
 
 When complete catalog payloads differ only in valid dictionary enable flags,
 the profiled boot now validates the newest root and reuses its journal/index
@@ -570,8 +570,8 @@ the comparison includes all dictionary metadata and extent bytes outside the
 enable field. The 32 MHz fixture took 24.296 seconds after flashing and
 28.982 seconds after a physical power cycle. Both measured one validation
 pass and all 233 probes matched the current dictionary settings.
-See the [post-UF2 trace](../../docs/benchmarks/phase1-64mib-shared-flags-after-uf2.json)
-and [physical cold trace](../../docs/benchmarks/phase1-64mib-shared-flags-cold.json).
+See the [post-UF2 trace](benchmarks/phase1-64mib-shared-flags-after-uf2.json)
+and [physical cold trace](benchmarks/phase1-64mib-shared-flags-cold.json).
 
 ### 512-byte index DMA pages
 
@@ -586,8 +586,8 @@ physical power-off. Both boots validated the generation 3 catalog and got
 all 233 expected lookup results. The 256-byte build took 24.296 and
 28.982 seconds respectively. The two comparisons point in opposite
 directions, so the wider page remains an opt-in experiment. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-64mib-wide-index-after-uf2.json)
-and [cold trace](../../docs/benchmarks/phase1-64mib-wide-index-cold.json).
+[post-UF2 trace](benchmarks/phase1-64mib-wide-index-after-uf2.json)
+and [cold trace](benchmarks/phase1-64mib-wide-index-cold.json).
 
 ### Direct forward index headers
 
@@ -602,7 +602,7 @@ On the 64 MiB fixture at 32 MHz, the after-UF2 run took 19.431 seconds.
 The forward pass took 5.065 seconds and 80,658 DMA transactions, compared
 with 9.680 seconds and 91,155 in the earlier cached run. All 233 probes
 behaved as expected. See the
-[post-UF2 trace](../../docs/benchmarks/phase1-64mib-direct-keys-after-uf2.json).
+[post-UF2 trace](benchmarks/phase1-64mib-direct-keys-after-uf2.json).
 
 The physical cold boot reached ready in 19.352 seconds with saved base
 checksums, versus 26.295 seconds for the prior 512-byte cache build. The
@@ -610,7 +610,7 @@ forward pass took 5.059 seconds and all 233 probes behaved as expected.
 The first USB response after ready could not be parsed, so the verifier
 retried and confirmed the generation 3 catalog and all lookups. The device
 trace supplies the time from power-on. See the
-[physical cold trace](../../docs/benchmarks/phase1-64mib-direct-keys-cold.json).
+[physical cold trace](benchmarks/phase1-64mib-direct-keys-cold.json).
 
 ### Native runtime speed and dictionary selection
 
@@ -619,14 +619,14 @@ runtime translation unit with `-O2`. At 32 MHz the board reached ready
 in 17.917 seconds after UF2 and 18.130 seconds after a physical power
 cycle with saved base checksums. All 233 fixture probes passed. The
 latest full-base checksum comparison images have been built and still
-need device timings. See the [cold trace](../../docs/benchmarks/phase1-64mib-native-o2-cold.json).
+need device timings. See the [cold trace](benchmarks/phase1-64mib-native-o2-cold.json).
 
 The checksum cache can now hold every base plus both indexes in the
 active catalog and avoids inserting duplicate entries. On the full
 fixture, enabling a disabled synthetic dictionary took 0.310 seconds
 and restoring its original flag took 0.313 seconds. The check verified
 all original selection flags and a representative translation. See
-[dictionary selection timing](../../docs/benchmarks/phase1-64mib-selection-save.json).
+[dictionary selection timing](benchmarks/phase1-64mib-selection-save.json).
 
 ### Full checksums with 2 KiB base DMA
 
@@ -638,15 +638,15 @@ and 51.527 seconds after a physical power cycle. Extent validation took
 with 32 dictionaries and passed all 233 probes. The 18.130-second baseline
 used saved base checksums. These runs characterize the forced-checksum path.
 A paired forced mapped read was not run, so the DMA speedup is unmeasured.
-See the [post-UF2 trace](../../docs/benchmarks/phase1-64mib-full-checksum-dma-after-uf2.json)
-and [cold trace](../../docs/benchmarks/phase1-64mib-full-checksum-dma-cold.json).
+See the [post-UF2 trace](benchmarks/phase1-64mib-full-checksum-dma-after-uf2.json)
+and [cold trace](benchmarks/phase1-64mib-full-checksum-dma-cold.json).
 
 With the byte-table CRC on the same 2 KiB DMA path, the 32 MHz fixture
 reached ready in 36.164 seconds after UF2 and 36.507 seconds after physical
 power-off. Extent validation took 18.901 and 19.047 seconds respectively.
 Both runs reopened generation 6 with all 32 dictionaries and passed all
-233 lookup probes. See the [post-UF2 trace](../../docs/benchmarks/phase1-64mib-fast-checksum-dma-after-uf2.json)
-and [cold trace](../../docs/benchmarks/phase1-64mib-fast-checksum-dma-cold.json).
+233 lookup probes. See the [post-UF2 trace](benchmarks/phase1-64mib-fast-checksum-dma-after-uf2.json)
+and [cold trace](benchmarks/phase1-64mib-fast-checksum-dma-cold.json).
 
 ### Index validation timing
 
@@ -674,4 +674,4 @@ physical power-on. Each run used saved base checksums and passed all 233
 fixture probes. On the physical run, journal recovery took 5.108 seconds,
 forward validation 2.564 seconds, and reverse validation 3.484 seconds.
 The previous physical result was 17.529 seconds. These are bundle results.
-See the [physical cold trace](../../docs/benchmarks/phase1-64mib-startup-bundle-cold.json).
+See the [physical cold trace](benchmarks/phase1-64mib-startup-bundle-cold.json).

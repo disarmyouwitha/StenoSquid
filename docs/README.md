@@ -5,6 +5,6 @@
 - [nice!nano hardware and build configuration](../config/nicenano-wireless-corne/README.md)
 - [Dictionary storage and recovery](native-engine-integration.md)
 - [Dictionary transfer protocol](transfer-session.md) and [USB/Bluetooth behavior](bluetooth.md)
-- [USB stroke telemetry protocol](overlay-telemetry.md)
+- [USB and Bluetooth stroke telemetry protocol](overlay-telemetry.md)
 - [Maintenance](../AGENTS.md), [focused development checks](development.md), and [lab flashing](lab-flashing.md)
 - [Historical research and benchmarks](archive/README.md)

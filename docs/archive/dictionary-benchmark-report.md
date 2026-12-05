@@ -105,9 +105,9 @@ A small, manually paced sample with no recorded drops is not the controlled
 exact output comparison and current measurements remain outstanding.
 
 Public raw timing samples, source pins and assumptions are checked in as
-[hardware JSON](../benchmarks/phase0-hardware-baseline.json),
-[footprint JSON](../benchmarks/phase0-footprint.json) and
-[footprint CSV](../benchmarks/phase0-footprint.csv). Full local reports, personal
+[hardware JSON](benchmarks/phase0-hardware-baseline.json),
+[footprint JSON](benchmarks/phase0-footprint.json) and
+[footprint CSV](benchmarks/phase0-footprint.csv). Full local reports, personal
 backup and trace outlines remain under ignored `build/dictionary-phase0/`.
 
 ## Decision record
@@ -119,7 +119,7 @@ exceeds the spec's 2 MiB overhead rejection threshold, independently of index,
 reserve, ID and staging assumptions.
 
 See [the decision, lower bounds and remaining B gates](dictionary-storage-decision.md)
-and [machine-readable evidence](../benchmarks/candidate-a-footprint.json). B is a
+and [machine-readable evidence](benchmarks/candidate-a-footprint.json). B is a
 selected development direction, not a validated production format. Its allocator,
 overlays, relocation, power-failure and hardware gates remain open.
 
