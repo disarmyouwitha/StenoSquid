@@ -668,8 +668,8 @@ interruptions, cold readback and typing on the spare.
 | Release | CI passed and all eight public UF2 downloads were verified. [Release build](https://github.com/disarmyouwitha/StenoSquid/actions/runs/44565319621) |
 
 The [development record](native-engine-development.md) preserves the full
-test results and earlier experiments. The [storage decision](../dictionary-storage-decision.md)
-and [benchmark report](../dictionary-benchmark-report.md) explain the format choice.
+test results and earlier experiments. The [storage decision](dictionary-storage-decision.md)
+and [benchmark report](dictionary-benchmark-report.md) explain the format choice.
 The [original spec](unified-dictionary-storage-spec.md) contains the full
 acceptance matrix.
 

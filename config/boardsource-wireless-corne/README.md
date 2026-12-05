@@ -25,7 +25,7 @@ battery and approximately 3.3 V on USB with the flash breakout attached. USB and
 battery/Bluetooth flash idle-off and immediate Javelin wake passed functionally.
 The right display works with the same polarity setting, although its header was
 not measured independently. Precise discharge timing and transient/load margin
-remain unqualified. [Verified bringup record](../../docs/boardsource-bringup.md)
+remain unqualified. [Verified bringup record](../../docs/archive/boardsource-bringup.md)
 
 The owner locked the Steno Squid pin map on 2026-11-11. Clock uses Nordic’s recommended P0.19 QSPI/SCK pin. IO0 and IO1 use P0.21 and P0.23, which Nordic marks for QSPI. IO2 remains on P0.05, IO3 moves to P0.12, and CS# stays on P0.07. Both active and sleep pinctrl states use this map. Start with the 2 MHz probes on hand-wired setups. The Boardsource left firmware uses 32 MHz for the populated 16 MiB Steno Squid PCB. [Nordic nRF52840 pin assignments](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/pin.html)
 
@@ -116,7 +116,7 @@ typing, nice!view updates, reboot output, and flash idle/wake on USB and
 battery/Bluetooth at 2 MHz. Full keyboard deep sleep, personal-entry persistence,
 precise discharge timing, current/transient margin, battery calibration, final
 populated-board fit and RF performance still need verification. See the
-[bringup record](../../docs/boardsource-bringup.md) for evidence and limits.
+[bringup record](../../docs/archive/boardsource-bringup.md) for evidence and limits.
 
 ## Steno Squid LED
 
@@ -133,6 +133,6 @@ Use the Boardsource artifacts from one successful workflow run:
    open `StenoSquidManager.html` and choose **Install selected dictionaries** to provision them.
    For an existing board, follow the [backup and update instructions](../../README.md#update-firmware).
 
-The [32 MHz PCB qualification](../../docs/boardsource-bringup.md#32-mhz-qualification-on-the-16-mib-pcb)
+The [32 MHz PCB qualification](../../docs/archive/boardsource-bringup.md#32-mhz-qualification-on-the-16-mib-pcb)
 covers the populated 16 MiB PCB. The wired Adafruit breakout results above
 are from 2 MHz tests. The 32/64 MB flash variants still require qualification.

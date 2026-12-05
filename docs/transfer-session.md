@@ -156,7 +156,7 @@ path and exercise torn writes, dropped frames, and lost acknowledgments.
 The opt-in firmware and browser client have also completed verified
 uploads on the nice!nano. On the near-full 64 MiB Boardsource, USB and
 Bluetooth session setup and cancellation passed without data writes.
-[Hardware results](engineering-notes-2026-11-25.md)
+[Hardware results](archive/engineering-notes-2026-11-25.md)
 
 ## Remaining qualification
 

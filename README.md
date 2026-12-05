@@ -1,5 +1,7 @@
 # StenoSquid
 
+StenoSquid is in **maintenance mode**. Keep the current firmware and storage formats working, fix regressions, and add narrowly scoped features when requested. See [maintenance guidance](AGENTS.md).
+
 ✅ZMK Wireless Keyboard\
 ✅Javelin / PloverHID steno\
 🤌🍇 Wireless dictionary editing\

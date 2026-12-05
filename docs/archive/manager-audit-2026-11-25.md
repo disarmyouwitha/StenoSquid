@@ -1,4 +1,4 @@
-# StenoSquid Manager: audit, measurements and a no-Python design (2026-11-25)
+# StenoSquid Manager: audit, measurements and a no-Python design (../2026-11-25)
 
 The question: the Manager is a standalone HTML app, yet its logic runs as Python inside Pyodide. Is Python earning
 its place, or is it a leftover from when the Manager was a Python program? This document audits the code, measures
@@ -60,8 +60,8 @@ Caveats, so nothing here is overstated:
 JS UI (manager.js, 1,140 lines)
   -> backend.js: fakes an HTTP job API, polls it every 550 ms
     -> Pyodide (WebAssembly Python, ~11.6 MiB), on the UI thread
-      -> manager.py -> native_update / snapshot / repack / recovery ... (Python)
-        -> import_personal.Console (text console framing, Base64)  or  native_transfer.py (binary)
+      -> manager.py -> native_update / snapshot / repack / recovery ... (../Python)
+        -> import_personal.Console (text console framing, Base64)  or  native_transfer.py (../binary)
           -> bridge.py BrowserDevice.write/read
             -> rpc(): json.dumps -> JSPI suspend -> JS -> JSON.parse     <- every HID report
               -> hid.js -> WebHID -> keyboard
@@ -83,17 +83,17 @@ UI -> operation -> transport -> WebHID.
 
 Largest reachable modules: `native_update` 671, `hybrid` 601, `native_repack` 596, `compile_dict` 481,
 `native_snapshot` 450, `manager` 446, `native_recovery` 329, `manager_editor` 250, `native_base_update` 248,
-`native_transfer` 247 (mine), `native_install` 206, `build_native_image` 204.
+`native_transfer` 247 (../mine), `native_install` 206, `build_native_image` 204.
 
 ### 3.3 Findings
 
 | # | Finding | Evidence |
 | --- | --- | --- |
 | F1 | Every HID report is serialised to JSON, crosses a JSPI-suspended Python/JS boundary, and is converted between lists of ints and `Uint8Array` | `bridge.py` `rpc()` and `BrowserDevice`; measured 650 us per write, 515 us per read |
-| F2 | Pyodide and all Python compute run on the **main thread**; compiling blocks the UI for seconds | No `Worker` anywhere in `tools/manager`; compile 2.6-3.0 s in Pyodide (measured) |
-| F3 | The UI still speaks the **HTTP-server era job protocol** even in the browser build: `POST /api/job`, then `setTimeout(550)` polling; progress updates arrive up to 550 ms late; a dead `fetch` branch and session-token plumbing remain | `manager.js` lines ~233-278, 732, 1110; `backend.js` `request()` |
-| F4 | The 11.6 MiB Pyodide runtime (wasm 8.4, stdlib 2.3, loader 1.0 MiB) is embedded in the HTML, takes 2.5-3.4 s to start (Node), and requires Chrome 137+ for JSPI | measured sizes and startup |
-| F5 | Dictionary compile and decode are pure-Python loops: one function (`parse_stroke`) is **63% of compile time** (290k calls, 10.9M `len` calls) | `cProfile` of the real compiler |
+| F2 | Pyodide and all Python compute run on the **main thread**; compiling blocks the UI for seconds | No `Worker` anywhere in `tools/manager`; compile 2.6-3.0 s in Pyodide (../measured) |
+| F3 | The UI still speaks the **HTTP-server era job protocol** even in the browser build: `POST /api/job`, then `setTimeout(../550)` polling; progress updates arrive up to 550 ms late; a dead `fetch` branch and session-token plumbing remain | `manager.js` lines ~233-278, 732, 1110; `backend.js` `request()` |
+| F4 | The 11.6 MiB Pyodide runtime (wasm 8.4, stdlib 2.3, loader 1.0 MiB) is embedded in the HTML, takes 2.5-3.4 s to start (../Node), and requires Chrome 137+ for JSPI | measured sizes and startup |
+| F5 | Dictionary compile and decode are pure-Python loops: one function (../`parse_stroke`) is **63% of compile time** (290k calls, 10.9M `len` calls) | `cProfile` of the real compiler |
 | F6 | 1,367 unreachable Python lines ship in the bundle | import-closure analysis, section 3.2 |
 | F7 | The Python layer still speaks the **text console with Base64** (33% overhead, one command per 512 bytes); binary transfer is optional | `native_update.publish`, `import_personal.Console` |
 | F8 | `json.dumps` of the whole request just to enforce a 48 MiB limit | `backend.js` `request()` |
@@ -104,10 +104,10 @@ Largest reachable modules: `native_update` 671, `hybrid` 601, `native_repack` 59
 
 | Feature | Python modules | Compute character |
 | --- | --- | --- |
-| Install factory dictionaries (`setup`) | `native_install`, `build_native_image`, `compile_dict` | **CPU: compiles every base from JSON** (about 6 s in Pyodide), then transfer |
+| Install factory dictionaries (../`setup`) | `native_install`, `build_native_image`, `compile_dict` | **CPU: compiles every base from JSON** (about 6 s in Pyodide), then transfer |
 | Import / named import / editor apply | `native_import_plan`, `native_snapshot`, `manager_editor` | **CPU: compile + verify every entry** (7-8 s for 115k entries, Pyodide) |
 | Open editor / export dictionary | `native_update.effective_entries`, `hybrid.compact_entries` | **CPU: decode every entry** (3.7 s Pyodide) |
-| Compact / merge / optimise / package | `native_update`, `native_snapshot`, `native_base_update` | planning (small) + transfer |
+| Compact / merge / optimise / package | `native_update`, `native_snapshot`, `native_base_update` | planning (../small) + transfer |
 | Move / rename / delete / enable / hints / layout | `manager`, console commands | tiny |
 | Backup, repack, recovery | `native_recovery`, `native_repack`, `manager_repack` | **transfer-bound** (whole pool) |
 | Flash map | `native_layout` | small, read-bound |
@@ -132,7 +132,7 @@ Lapwing base: 114,885 entries, 3.47 MB JSON, 1.83 MB image. Plover main: 147,424
 - **Byte-identical gate.** All five compile cases (including a non-zero XIP base address and a two-dictionary
   collection) and every decoded entry match Python exactly. Speed only counts because the bytes match.
 - Pyodide is only 1.0-2.3x slower than CPython here: the cost is the Python algorithms, not the WebAssembly runtime.
-- Pyodide startup: **2.5-3.4 s** before any work (Node); JS has none.
+- Pyodide startup: **2.5-3.4 s** before any work (../Node); JS has none.
 - Compile time per entry: Python about 15-22 us, JS about 3.5-4 us.
 
 ### 4.2 The bridge (Node, no-op JS side, real call shape)
@@ -144,7 +144,7 @@ Lapwing base: 114,885 entries, 3.47 MB JSON, 1.83 MB image. Plover main: 147,424
 
 - Install all factory dictionaries (about 4.7 MB of images: Lapwing 1.83, Plover 2.34, extras about 0.5): about 6 s of
   Python compile in Pyodide (2.6 + 3.0 + extras), then roughly 95-120 s of HID transfer at 40-50 KiB/s. JS removes the 6 s and the UI freeze; the transfer is USB-bound either way.
-- Open the editor on a 115k-entry dictionary: about 3.7 s (Pyodide) versus about 0.15 s decode in JS.
+- Open the editor on a 115k-entry dictionary: about 3.7 s (../Pyodide) versus about 0.15 s decode in JS.
 - Import 115k entries: compile + verify about 7-8 s (Pyodide: 2.6 + 4.2-5.0); the compile half is 0.4 s in JS and the\n  verify half has not been ported.
 
 ### 4.4 Where the time really goes: the transport
@@ -164,9 +164,9 @@ Honestly considered, and each fails:
 - *Test oracle.* A real role, kept until the port reaches parity, then retired.
 - *Lab scripts.* They talk to hardware over `hidapi`; a replacement instrument can be Node-based (section 7).
 
-## 6. The Manager from scratch: no Python (proposal)
+## 6. The Manager from scratch: no Python (../proposal)
 
-Principle: keep the existing look (HTML/CSS) and replace everything underneath it with plain TypeScript. No
+Principle: keep the existing look (../HTML/CSS) and replace everything underneath it with plain TypeScript. No
 framework, no server, no runtime download. One HTML file.
 
 ```
@@ -175,7 +175,7 @@ UI (existing HTML/CSS, de-polled)           events + promises, no job polling
     -> Core (pure TS on Uint8Array)         codec, catalog, planner, journal, snapshot, repack, recovery
     -> Workers                              compile / decode / verify off the UI thread
     -> Transport interface                  WebHID now, WebSerial/CDC later, legacy text console fallback
-         -> Transfer session (JS)           binary frames, window, CRC, resume rules (tools/manager/browser/transfer_frame.js)
+         -> Transfer session (../JS)           binary frames, window, CRC, resume rules (../tools/manager/browser/transfer_frame.js)
 ```
 
 | Layer | Content | Notes |
@@ -184,8 +184,8 @@ UI (existing HTML/CSS, de-polled)           events + promises, no job polling
 | Operations | one async function per user action | Same set as section 3.4. Cancellation through `AbortSignal`; a single mutex ensures one device operation at a time |
 | Core | dictionary compiler and decoder, catalog and snapshot parsing, allocator and planner, journal records, import/merge/compact planning, repack, recovery bundle | Pure functions over typed arrays; no I/O; fully unit-testable. Compiler and decoder already exist as spikes |
 | Workers | compile, decode, verify, hash | Transfer `ArrayBuffer`s; the UI thread never computes |
-| Transport | `send(bytes)`, `receive(timeout)`, capability query | WebHID adapter exists. CDC/WebSerial is an option to be proven, not assumed (section 8) |
-| Transfer session | windowed binary protocol | The Python client's logic (`native_transfer.py`) ports one for one; its scripted protocol tests port too |
+| Transport | `send(../bytes)`, `receive(../timeout)`, capability query | WebHID adapter exists. CDC/WebSerial is an option to be proven, not assumed (section 8) |
+| Transfer session | windowed binary protocol | The Python client's logic (../`native_transfer.py`) ports one for one; its scripted protocol tests port too |
 | Legacy console | text commands with Base64 | Small fallback for firmware without the binary transfer (older releases), not for any CLI |
 | Persistence | File System Access API for recovery files | Already JS today |
 
@@ -208,7 +208,7 @@ Design options worth taking because JS makes them cheap:
 | M2 | Planners (allocation, import, compact, merge, named snapshots) | Plans accepted by the C++ simulator and equal to Python's on golden vectors |
 | M3 | JS transfer session and transport interface on WebHID; workers | Browser-measured payload rate versus the Python path (needs the keyboard) |
 | M4 | Repack, recovery, package update | Guarded-recovery tests ported and passing |
-| M5 | UI de-polling and cleanup | Existing browser test (`test_browser.mjs`) passes; startup and bundle size measured |
+| M5 | UI de-polling and cleanup | Existing browser test (../`test_browser.mjs`) passes; startup and bundle size measured |
 | M6 | Retire Pyodide, the Python Manager code and the dead modules | Nothing in the release needs Python; oracle role replaced by golden vectors |
 
 Effort is large but staged: M0-M2 are mostly mechanical ports with a byte-level safety net; M3 is where the speed
@@ -233,7 +233,7 @@ Qualify:
 ## 8. Measurements still needed (tonight, with the board)
 
 1. Real browser: WebHID `sendReport` and `inputreport` cost per report in Chrome, with and without the Python bridge.
-2. Chrome startup of the current Manager (Pyodide) versus a minimal JS shell.
+2. Chrome startup of the current Manager (../Pyodide) versus a minimal JS shell.
 3. JS compile in Chrome on the UI thread versus in a Worker (UI responsiveness during a compile).
 4. A transfer of a known update through the JS session versus the Python session on the same keyboard and fixture.
 

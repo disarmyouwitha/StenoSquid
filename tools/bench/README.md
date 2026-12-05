@@ -34,7 +34,7 @@ Builds and validates three host-only shared-log byte images and writes
 index allocations, lower bounds and staging assumptions are reported separately.
 The `.bin` files are never uploadable keyboard images. This experiment does not
 implement catalog recovery or GC; it evaluates space before investing in them.
-See [the resulting decision](../../docs/dictionary-storage-decision.md).
+See [the resulting decision](../../docs/archive/dictionary-storage-decision.md).
 
 ## 2. Read-only hardware baseline
 

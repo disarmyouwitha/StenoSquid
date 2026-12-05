@@ -21,7 +21,7 @@ clean reprovisioning during development, not a permanent firmware feature.
 Unknown nonblank storage must still be refused rather than automatically erased.
 
 The proposed manager is StenoSquid-owned. Its features must not depend on changes
-to the externally hosted Javelin Tools website. The subsequent [Phase-0 footprint decision](../dictionary-storage-decision.md)
+to the externally hosted Javelin Tools website. The subsequent [Phase-0 footprint decision](dictionary-storage-decision.md)
 rejects current-log-derived Candidate A and selects B for further development.
 B still requires design and hardware validation. Candidate C would relax the
 shared-pool goal.
@@ -171,8 +171,8 @@ The separate StenoSquid Manager should use the existing HID transport where supp
 - `tools/tests/test_user_dictionary_log.cc` and `tools/tests/test_user_dictionary_import.cc` — fake NOR, capacity, import and fault-injection starting points.
 - `.github/workflows/build.yml` — pinned dictionary compilation and current CI commands.
 
-Current evidence: [Phase-0 measurements](../dictionary-benchmark-report.md),
-[A/B decision](../dictionary-storage-decision.md),
+Current evidence: [Phase-0 measurements](dictionary-benchmark-report.md),
+[A/B decision](dictionary-storage-decision.md),
 [indexed host prototype](hybrid-index-publication.md), and
 [bounded native core](hybrid-native-core.md), with
 [first diagnostic QSPI hardware results](hybrid-hardware-probe.md).

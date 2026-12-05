@@ -17,13 +17,13 @@ budget and no pass/fail rule. This is now its own item, and it gates any further
   serves both through the USB-only console command `memory_report`. `tools/bench/run_memory_report.py` prints the
   tightest stacks first, flags any below 25% free, and saves the raw JSON under `build/memory-report/`. The reader is
   unit-tested; the firmware side builds but has not run on a keyboard. The combined measurement build (32-slot everyday +
-  transfer + memory diagnostics, Boardsource left) measured 506,156 B flash and **242,078 B RAM (92.35%)**, which is 312 B
+  transfer + memory diagnostics, Boardsource left) measured 506,156 B flash and **242,078 B RAM (../92.35%)**, which is 312 B
   more RAM than the same build without the diagnostics.
-- **Measurement matrix (proposal).** Read after each workload from a fresh boot: idle; 300 WPM sustained and 350 WPM
+- **Measurement matrix (../proposal).** Read after each workload from a fresh boot: idle; 300 WPM sustained and 350 WPM
   burst replay on the full 32-slot pool; a Base64 import; a binary transfer; Bluetooth typing plus management;
   ZMK Studio connected; a cold boot validation. Record peak heap, every thread's stack high-water mark and the ISR
   stack.
-- **Policy (proposal).** Every stack keeps at least 25% free at its worst measured case. The heap is sized to its
+- **Policy (../proposal).** Every stack keeps at least 25% free at its worst measured case. The heap is sized to its
   measured peak plus an explicit margin. Anything the data frees is reported before it is reclaimed.
 - **Where the first suspicion points (from the link map).** The system heap is a fixed 32,768 B (13.6% of RAM) and
   nothing has measured how much of it is used. Stacks: engine 8 KiB; main, system workqueue, Studio RPC and HID worker
@@ -36,7 +36,7 @@ budget and no pass/fail rule. This is now its own item, and it gates any further
   write and one acknowledgement read per 49-byte frame, so the Python-driven client tops out near **40 KiB/s**, about
   today's USB HID rate and far below the 250 KiB/s research target. The bridge, not USB, is the ceiling for the
   Python client.
-- **Design (proposal).** Python (or its successor, section 1.3) plans the update and hands over one finished record
+- **Design (../proposal).** Python (or its successor, section 1.3) plans the update and hands over one finished record
   stream. A JS `TransferClient` using `tools/manager/browser/transfer_frame.js` runs the windowed protocol directly on
   WebHID and returns one result. Same wire format, same fallback rules, same tests (the scripted protocol tests port
   one for one).
@@ -75,7 +75,7 @@ exercised at their boundary. Second half: `device_reads.js` ports `update_comman
 (including the journal-trimming mode, which reads about 2 KB instead of 66 KB for the same snapshot) over any object with
 `command(text, timeout)`. Gate: Python's own functions run against a fake console on 24 images and failure modes
 (busy, short read, bad ownership bitmap, malformed committed records); the JS port must send the same commands in the
-same order and reach the same state, error and byte count (`test_device_reads.mjs`).
+same order and reach the same state, error and byte count (../`test_device_reads.mjs`).
 
 Third part (M1 lookup reader): `decode.js` ports `format_stroke`, `compact_entries`, the JSC4 reader checks,
 `require_snapshot_hint` and `effective_entries` (a compiled base with the journal's sets and resets applied), keeping
@@ -169,7 +169,7 @@ from RuntimeError (only matters for a ValueError carrying `ERR Layout scan defer
 **M3 status, third part: the job orchestration is ported.** `jobs.js` ports `manager.run_job` (every action's request checks,
 messages and ordering), `setup_keyboard`, `read_import` (including Python's line and column for a JSON syntax error),
 `safe_name` and `wait_ready`; `manage.js` ports `checked`, `commit_with_progress` (stall and total deadlines, status
-heartbeat) and `import_entries`. The heavy operations that have their own ports are injected (`deps`), so each can be gated
+heartbeat) and `import_entries`. The heavy operations that have their own ports are injected (../`deps`), so each can be gated
 separately: factory package, change/clear/merge snapshot, named import, transfer, editor, repack and recovery, export, backup,
 provisioning. Gate: `golden_jobs.py` runs the Python on a scripted world (console replies, session openers, a deterministic
 clock) with recording fakes for those operations and writes ONE ordered event stream per case (sessions opened and closed,
@@ -177,23 +177,23 @@ every console command with its timeout and reply, every fake call with its argum
 reproduce the stream step for step and reach the same result or failure. 413 jobs and 14 direct `import_entries` runs, covering
 every action's validation, the Bluetooth restrictions, selection and install checks, the commit-wait deadlines, and the
 publish-and-reconnect loop. Things the gate found: `RuntimeError` versus `ValueError` matters (Python catches only one of them
-in several places), so RuntimeErrors carry `kind: "RuntimeError"` (`errors.js`); `dict.get(key, default)` keeps a JSON null, so
+in several places), so RuntimeErrors carry `kind: "RuntimeError"` (../`errors.js`); `dict.get(key, default)` keeps a JSON null, so
 `status.get("auto_checkpoints", 0)` is null when the key is present and null; and Python reports an unterminated string at its
 opening quote and a bad unicode escape at the `u`, which the importer now matches. Not a contract: the wording of a JSON decoder
 error wrapped into a commit failure, and the column Python 3.13 reports for a trailing comma.
 
-Update (2026-11-26): every operation above has since been ported and wired into the offline page: the console-driven orchestration
+Update (../2026-11-26): every operation above has since been ported and wired into the offline page: the console-driven orchestration
 (`transfer`, `change_snapshot`, `clear_personal`, `merge_snapshots`, `named_import`, `factory_package`, `backup_all`, `overlay_usage`),
-the installer (`build`, `check_image`, `provision`), repack (`native_repack.py`), USB recovery (`recover_usb`) and the Manager repack jobs.
+the installer (`build`, `check_image`, `provision`), repack (../`native_repack.py`), USB recovery (../`recover_usb`) and the Manager repack jobs.
 Each is gated by golden vectors from the Python oracle; images and recovery bundles are byte-identical. What remains is retiring the
-Python Manager, Pyodide and the golden-vector CI (M6) after hardware qualification.
+Python Manager, Pyodide and the golden-vector CI (../M6) after hardware qualification.
 ## 2. Findings
 
 ### RAM by owner (measured, 32-slot everyday build with the transfer option, link map)
 
 | Item | Bytes |
 | --- | ---: |
-| system heap (`CONFIG_HEAP_MEM_POOL_SIZE`) | 32,768 |
+| system heap (../`CONFIG_HEAP_MEM_POOL_SIZE`) | 32,768 |
 | `StenoEngine::container` | 25,004 |
 | Native `store` | 11,432 |
 | Native `cells[]` (32 slots) | 11,008 |
@@ -208,19 +208,19 @@ Python Manager, Pyodide and the golden-vector CI (M6) after hardware qualificati
 
 ### Boot time on the full 64 MiB pool (from code, not yet timed)
 
-- Base dictionaries are already skipped through a stored fingerprint (`trust_bases`).
+- Base dictionaries are already skipped through a stored fingerprint (../`trust_bases`).
 - Boot validation still walks every journal record and every forward and reverse index entry with random record reads.
   In unmapped mode each read is its own blocking QSPI DMA transaction with no read-ahead.
 - Codex measured 1,201,627 logical reads for a boot (68 s): about **56 µs per read** on average, so boot time is
   roughly proportional to the number of reads.
-- **Proposals, in order:** (1) per-phase timers and read counts (catalog, journals, forward index, reverse index,
-  extent CRCs) so the dominant phase is known; (2) persist a fingerprint of the index and journal state at publish
+- **Proposals, in order:** (../1) per-phase timers and read counts (catalog, journals, forward index, reverse index,
+  extent CRCs) so the dominant phase is known; (../2) persist a fingerprint of the index and journal state at publish
   time, because publication already validates them fully, and skip the walk at boot when it matches, finishing a deep
-  check in idle time; (3) optimistic open: ready after structural checks, deep check in idle slices, read-only fallback
-  if it fails; (4) read-ahead for sequential index passes and larger transfers for CRC passes. Items 2 and 3 are the
+  check in idle time; (../3) optimistic open: ready after structural checks, deep check in idle slices, read-only fallback
+  if it fails; (../4) read-ahead for sequential index passes and larger transfers for CRC passes. Items 2 and 3 are the
   same trust pattern the code already uses for bases.
 
-### Transfer review findings (Codex) and resolution
+### Transfer review findings (../Codex) and resolution
 
 1. **Busy NAK offset.** With the flash lock busy, the NAK carried the refused frame's offset instead of the
    receiver's confirmed one, so the client could skip data the keyboard never accepted. Confirmed by a failing test.
@@ -235,12 +235,12 @@ Python Manager, Pyodide and the golden-vector CI (M6) after hardware qualificati
 
 Removed: `stenosquid.py` (a 263-line command-line tool and the launcher for a local Python web server), its CLI-only
 tests, and the Manager's local HTTP server (`Jobs` and `serve` in `manager.py`) with its test. Active READMEs and docs
-now point at `StenoSquidManager.html`. The serial diagnostics (`--diag`) moved to `tools/bench/diag.py`, a lab tool.
+now point at `StenoSquidManager.html`. The serial diagnostics (../`--diag`) moved to `tools/bench/diag.py`, a lab tool.
 
-Still present, listed for a decision: (a) the `hidapi` USB console (`import_personal.open_console`) and the scripts in
-`tools/bench/` that drive hardware through it, including Codex's replay tooling; (b) dead local-server code in
-`manager.js` and `index.html` (a `fetch` backend and a session-token placeholder); (c) historical references in
-`docs/archive/`, left untouched as a record. **Decision (owner, after review):** (a) stays. Python development and
+Still present, listed for a decision: (../a) the `hidapi` USB console (../`import_personal.open_console`) and the scripts in
+`tools/bench/` that drive hardware through it, including Codex's replay tooling; (../b) dead local-server code in
+`manager.js` and `index.html` (a `fetch` backend and a session-token placeholder); (../c) historical references in
+`docs/archive/`, left untouched as a record. **Decision (owner, after review):** (../a) stays. Python development and
 hardware-testing scripts, and the independent test oracles, remain in the repository. Removing Python from the product
 does not remove it from the laboratory.
 
@@ -248,7 +248,7 @@ does not remove it from the laboratory.
 
 1. ~~Allow binary uploads over Bluetooth?~~ **Decided 2026-11-26: no.** Binary transfer stays USB-only until Bluetooth
    reaches at least 50 KiB/s of useful payload in a verified Chrome upload. See the
-   [current Bluetooth measurements and gate](bluetooth.md#bluetooth-qualification-gate). Implemented as
+   [current Bluetooth measurements and gate](../bluetooth.md#bluetooth-qualification-gate). Implemented as
    `CONFIG_ZMK_STENO_SQUID_TRANSFER_OVER_BLUETOOTH` (default n): over Bluetooth the `transfer-capabilities` probe is
    refused, so clients fall back to the existing text paths, and binary frames are ignored. Only the lab fragment
    `transfer.conf` turns it on, so the Bluetooth throughput work can continue. Revisit when a Bluetooth run reaches 50 KiB/s.
@@ -258,7 +258,7 @@ does not remove it from the laboratory.
 
 Settled by the owner after review: JavaScript is the Manager language (TypeScript optional); the Python lab scripts
 and oracles stay; the memory diagnostics stay available permanently (off by default); final qualification is
-cross-tested on the saturated 64 MiB board. The earlier WASM-first milestone (W0) is withdrawn and not on the plan.
+cross-tested on the saturated 64 MiB board. The earlier WASM-first milestone (../W0) is withdrawn and not on the plan.
 
 ## 5. Cleanup after the first hardware tests (do not forget)
 
@@ -267,13 +267,13 @@ Nothing below is urgent and none of it should happen before the Boardsource resu
 | Item | What to do | When |
 | --- | --- | --- |
 | Memory diagnostics (`memory_report`, `memory.conf`, `run_memory_report.py`) | **Keep permanently** (owner decision): off by default, and a standing tool for future firmware work. Nothing to remove; after the data is in, only right-size the RAM | After tonight's runs |
-| **DONE: 32 slots is the shipping default** | Owner approved on 2026-11-25 after the measurements in 7.5 and 7.6 (engine heap peak about 5 KB of 20 KB with the full pool; all stacks at least 32% free on the Boardsource). The Kconfig default (`ZMK_STENO_SQUID_NATIVE_DICTIONARIES`) is now 32, so CI Default builds are 32-slot. Still unmeasured: Bluetooth to a host, Studio, sustained typing; re-check if any of those shows a stack under 25%. `phase1-everyday.conf` and the Measure builds' explicit 32 are now redundant but harmless | Done |
-| Transfer option (`CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION`) | Stays opt-in until ratified; decide its default and the Bluetooth question | After hardware results |
-| JS spikes (`tools/bench/js/`, `manager_workloads.*`, `test_js_compiler.py`) | **Keep.** They are the seed of the new Manager core. Delete only the superseded naive port (`compile_dict.mjs`) and `phases.mjs` once `compile_fast.mjs` moves into the Manager source | At M1 |
+| **DONE: 32 slots is the shipping default** | Owner approved on 2026-11-25 after the measurements in 7.5 and 7.6 (engine heap peak about 5 KB of 20 KB with the full pool; all stacks at least 32% free on the Boardsource). The Kconfig default (../`ZMK_STENO_SQUID_NATIVE_DICTIONARIES`) is now 32, so CI Default builds are 32-slot. Still unmeasured: Bluetooth to a host, Studio, sustained typing; re-check if any of those shows a stack under 25%. `phase1-everyday.conf` and the Measure builds' explicit 32 are now redundant but harmless | Done |
+| Transfer option (../`CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION`) | Stays opt-in until ratified; decide its default and the Bluetooth question | After hardware results |
+| JS spikes (`tools/bench/js/`, `manager_workloads.*`, `test_js_compiler.py`) | **Keep.** They are the seed of the new Manager core. Delete only the superseded naive port (../`compile_dict.mjs`) and `phases.mjs` once `compile_fast.mjs` moves into the Manager source | At M1 |
 | Dead Python (1,367 unreachable lines in the shipped bundle) | Delete | Now or at M6 |
 | `native_transfer.py` | Retire when the JS transfer session lands | M3 |
 | Pyodide, `manager.py`, `bridge.py`, remaining Python Manager code | Retire | M6 |
-| Lab scripts that use `hidapi` (`tools/bench/*.py`) | **Keep** (owner decision), along with the Python test oracles | n/a |
+| Lab scripts that use `hidapi` (../`tools/bench/*.py`) | **Keep** (owner decision), along with the Python test oracles | n/a |
 | Dead `fetch`/token branch in `manager.js` and `index.html` | Remove with the de-polling work | M5 |
 | `docs/archive/` references to the old CLI | Leave as a historical record, or mark them archived | Anytime |
 | Branches and worktrees (`claude/phase2-transfer`, `claude/phase2-integration`, `StenoSquid-phase2`, `StenoSquid-int`) | Delete once merged to `main` | After merge |
@@ -341,7 +341,7 @@ All **measured**, single runs, one board. Not a qualification.
 
 | Measurement | Result |
 | --- | --- |
-| Link map, 32 slots + transfer + diagnostics | 242,166 B RAM (92.38%); 507,388 B flash (62.56%). The 16-slot version was 236,662 B (90.28%) |
+| Link map, 32 slots + transfer + diagnostics | 242,166 B RAM (../92.38%); 507,388 B flash (../62.56%). The 16-slot version was 236,662 B (../90.28%) |
 | `transfer-capabilities` | `OK XFER1 49`: the transfer session is live on real hardware |
 | Binary install, Lapwing Commands (4,300 B) | 0.65 s, binary path |
 | Binary reinstall, Lapwing Base (1,831,220 B staged, 114,885 entries) | upload **45.23 s = 39.5 KiB/s** including erase; whole operation 49.53 s; identical size and entry count afterwards |
@@ -361,12 +361,12 @@ What this does and does not say:
   about 46 for Base64, so on HID alone the gain is roughly 5-10%. The 250 KiB/s target needs CDC (Phase 3).
 - The upload direction has headroom: Chrome can send 1,607 reports/s, about 77 KiB/s of 49-byte payloads, yet
   the upload ran at 39.5 KiB/s. Section 7.1 shows why.
-- Not measured: the real Manager (Pyodide) path in Chrome, a JS transfer session, Bluetooth, Studio, sustained
+- Not measured: the real Manager (../Pyodide) path in Chrome, a JS transfer session, Bluetooth, Studio, sustained
   typing, or the heap under any load. The heap showing 0 B must not be acted on until the instrument is confirmed
   to see the allocations that matter.
 - **Correction.** An earlier version of this section listed "console unreachable for over 90 s after the uninstall
   commit" as unexplained. That was a bug in the test script, which tried to reconnect about 3 s after the commit
-  and treated its first failed attempt as a timeout. Measured properly (7.1), the console is reachable about
+  and treated its first failed attempt as a timeout. Measured properly (../7.1), the console is reachable about
   3.5 s after the commit finishes.
 - Lapwing Base reinstalls disabled (the restore path does not re-enable it).
 
@@ -401,9 +401,9 @@ What this does and does not say:
 ### 7.2 Result of cumulative acknowledgements (same board, build `acaca31`, same Lapwing Base reinstall, two runs)
 
 The receiver now acknowledges every window/2 frames (4 with the client's window of 8), on the last frame and on a
-short frame (`docs/transfer-session.md`). Same test, same board, same client; only the firmware changed.
+short frame (../`docs/transfer-session.md`). Same test, same board, same client; only the firmware changed.
 
-| | Per-frame ACK (7.1) | Cumulative ACK | Change |
+| | Per-frame ACK (../7.1) | Cumulative ACK | Change |
 | --- | --- | --- | --- |
 | Streaming stage | 43.79 s / 43.85 s | **25.47 s / 25.65 s** | 42% shorter |
 | Whole `upload()` | 45.12 s / 45.16 s | **26.81 s / 26.98 s** | 40% shorter |
@@ -430,7 +430,7 @@ short frame (`docs/transfer-session.md`). Same test, same board, same client; on
 ### 7.3 The heap the memory report measures is not the heap that matters (static analysis of build `acaca31`, nice!nano 32-slot Measure ELF)
 
 Method: Zephyr `.config`, `nm` and an `objdump -d` scan for every call to an allocator, plus the pinned Zephyr
-source (`lib/libc/common/source/stdlib/malloc.c`). Static call-graph evidence, not a runtime measurement.
+source (../`lib/libc/common/source/stdlib/malloc.c`). Static call-graph evidence, not a runtime measurement.
 
 - **The 32,768 B system heap is unused.** Nothing calls `k_malloc`, `k_calloc`, `k_heap_alloc` or any other
   system-heap allocator. The one conditional path (`queue_insert` allocating a node) is only reachable from
@@ -444,8 +444,8 @@ source (`lib/libc/common/source/stdlib/malloc.c`). Static call-graph evidence, n
   every byte of SRAM above `_end`: for this build, 262,144 - 242,174 = about **19,970 B**. That, not the 32 KB
   pool, is the real dynamic heap. The link map's "unallocated RAM" is this heap, so every static byte added
   (32 slots: +5.5 KB) comes straight out of it.
-- **Consequences.** (1) The 32-slot decision must rest on the libc-arena peak, which nobody has measured.
-  (2) Setting `CONFIG_HEAP_MEM_POOL_SIZE` to a small value would raise the arena from about 20 KB to about
+- **Consequences.** (../1) The 32-slot decision must rest on the libc-arena peak, which nobody has measured.
+  (../2) Setting `CONFIG_HEAP_MEM_POOL_SIZE` to a small value would raise the arena from about 20 KB to about
   52 KB for free, a 2.6x increase. This is a one-line change but unproven on hardware (boot, Bluetooth, Studio, USB)
   and I have not made it; it needs approval and a test.
 - **Instrument fix, not yet built.** `memory_report` should read `z_malloc_heap` (static in Zephyr, so it cannot be
@@ -456,14 +456,14 @@ source (`lib/libc/common/source/stdlib/malloc.c`). Static call-graph evidence, n
 - Until the libc-arena peak is known, treat "92% of RAM used" as a statement about static data only, and the 25%
   stack bar as the only runtime margin we have actually measured.
 - **Built, not flashed (the keyboard cannot be reset until the owner returns):**
-  - Memory report v2 (`d11f3f8`): reads the libc heap by rebuilding the `sys_heap` view (header at the first
+  - Memory report v2 (../`d11f3f8`): reads the libc heap by rebuilding the `sys_heap` view (header at the first
     8-byte boundary above `_end`; `CONFIG_USERSPACE` is off, so no larger alignment applies) and checks that
     free + allocated account for the whole arena, otherwise it reports `ok:0`. It compiles; RAM unchanged at
-    242,174 B (92.38%). The layout assumption is read from Zephyr's `sys_heap_init` and `malloc.c` and has NOT been
+    242,174 B (../92.38%). The layout assumption is read from Zephyr's `sys_heap_init` and `malloc.c` and has NOT been
     confirmed on hardware.
-  - `config/boardsource-wireless-corne/heap-reclaim.conf` (`HEAP_MEM_POOL_SIZE=1024`): the override of
-    `corne_left.conf` takes effect. Static RAM falls from 242,174 B to **210,430 B (80.27%)** and the libc arena
-    rises from 19,968 B to **51,712 B** (2.59x). Build only; not run on a keyboard.
+  - `config/boardsource-wireless-corne/heap-reclaim.conf` (../`HEAP_MEM_POOL_SIZE=1024`): the override of
+    `corne_left.conf` takes effect. Static RAM falls from 242,174 B to **210,430 B (../80.27%)** and the libc arena
+    rises from 19,968 B to **51,712 B** (../2.59x). Build only; not run on a keyboard.
   - Plan once the board is next in the bootloader: flash the report-v2 build, read `memory_report` at idle and
     under a transfer, check the new `libc` line against the 19,968 B arena, then (with approval) flash the
     heap-reclaim variant and exercise boot, USB, Bluetooth, Studio and typing.
@@ -476,9 +476,9 @@ confirmed on hardware.
 
 | Reading | libc heap peak (of 19,968 B) | System heap | Tightest stack |
 | --- | --- | --- | --- |
-| Idle, about 90 s after boot (marks cover boot and its validation) | 2,564 B (12.8%) | 0 B | BT LW WQ 32.3% free |
+| Idle, about 90 s after boot (marks cover boot and its validation) | 2,564 B (../12.8%) | 0 B | BT LW WQ 32.3% free |
 | During upload and verify (Lapwing Proper Nouns, aborted before commit) | 2,564 B, unchanged | 0 B | unchanged |
-| After enabling Lapwing Base and 500 real lookups (400 random plus 100 multi-stroke, all found, 2.00 ms each over USB) | 2,696 B (13.5%), now 2,564 B | 0 B | unchanged |
+| After enabling Lapwing Base and 500 real lookups (400 random plus 100 multi-stroke, all found, 2.00 ms each over USB) | 2,696 B (../13.5%), now 2,564 B | 0 B | unchanged |
 
 - Under these workloads the engine's heap use is about 2.7 KB, with about 17.3 KB of the arena never touched. A staged
   upload adds nothing to it, and 500 lookups against a 114,885-entry dictionary added 132 B.
@@ -486,7 +486,7 @@ confirmed on hardware.
   The 92% static figure overstated the risk.
 - Still not covered: Bluetooth typing and management, Studio, sustained typing replay, personal-dictionary edit and
   journal paths, several large dictionaries enabled at once. The 32-slot default decision (section 5) should wait for
-  those. Reclaiming the unused system heap (7.3) would raise the arena to about 51.7 KB, but on this evidence the
+  those. Reclaiming the unused system heap (../7.3) would raise the arena to about 51.7 KB, but on this evidence the
   current arena already has comfortable room, so it is an optimisation, not a necessity.
 - Lapwing Base is enabled again (its state before the uninstall and reinstall tests).
 
@@ -497,14 +497,14 @@ firmware (backed up under `StenoSquid-int/build/uf2/`); the external-flash pool 
 
 | Reading | libc heap peak (of 20,064 B) | System heap | Tightest stack | Store |
 | --- | --- | --- | --- | --- |
-| Uptime 38.8 s, after boot validation | 4,792 B (23.9%) | 0 B | BT LW WQ 32.3% free | ready, 0 input overflows |
-| Uptime 92 s, after about 53 s of typing on both halves (split link over Bluetooth) | 4,864 B (24.2%), now 4,792 B | 0 B | BT LW WQ 32.3% | 0 overflows, input high-water 0 |
-| Uptime 119 s, plus 500 console lookups (all found, 4.99 ms each) and a no-change re-enable | 4,924 B (24.5%), now 4,792 B | 0 B | BT LW WQ 32.3% | unchanged |
+| Uptime 38.8 s, after boot validation | 4,792 B (../23.9%) | 0 B | BT LW WQ 32.3% free | ready, 0 input overflows |
+| Uptime 92 s, after about 53 s of typing on both halves (split link over Bluetooth) | 4,864 B (../24.2%), now 4,792 B | 0 B | BT LW WQ 32.3% | 0 overflows, input high-water 0 |
+| Uptime 119 s, plus 500 console lookups (all found, 4.99 ms each) and a no-change re-enable | 4,924 B (../24.5%), now 4,792 B | 0 B | BT LW WQ 32.3% | unchanged |
 
 - With the pool fully installed the engine's heap peaks near 4.9 KB of 20 KB, double the nice!nano's 2.7 KB (32 dictionaries
   installed, 16 enabled), still about 15 KB never touched. Typing and lookups added only 60-130 B.
 - Every stack stayed at least 32.3% free on this board (25% bar). `sysworkq` rose to 1,956 B (52.2% free) with typing;
-  `javelin_web_hid` to 1,724 B (57.9%) with console traffic; `BT RX` 188 to 220 B with split-link traffic.
+  `javelin_web_hid` to 1,724 B (../57.9%) with console traffic; `BT RX` 188 to 220 B with split-link traffic.
 - The typing window was short (about 53 s between readings), so this is evidence, not qualification. Bluetooth to a
   host, Studio, Bluetooth management and sustained typing remain unmeasured, as does the replay (Codex's fixture
   file is not on this machine).
@@ -523,7 +523,7 @@ Measured. The owner paired the keyboard, selected Bluetooth output and typed for
 second reading). Whether every keystroke took the Bluetooth path was not verified independently; the stack changes below
 are consistent with it.
 
-| Stack (size) | After pairing, before typing | After typing | Free after |
+| Stack (../size) | After pairing, before typing | After typing | Free after |
 | --- | --- | --- | --- |
 | 512 B unnamed (split-central queue by elimination, from the earlier dictionary-enable test) | 380 B | 380 B | 25.8% |
 | BT LW WQ (1,400 B) | 972 B | 972 B | 30.6% |
@@ -534,8 +534,8 @@ are consistent with it.
 | libc heap peak (of 19,968 B) | 2,892 B | 2,892 B | 14.5% |
 
 - Typing over Bluetooth moved exactly one stack, the Low Priority Work Queue, by 208 B. Every stack stays above the 25%
-  bar; the libc heap, the system heap (0 B), input overflows (0) and the input high-water mark (0) did not move.
-- The tightest stacks are now the 512 B one (25.8%), BT LW WQ (30.6%) and BT RX pri (34.8%). None has been tested under
+  bar; the libc heap, the system heap (0 B), input overflows (../0) and the input high-water mark (../0) did not move.
+- The tightest stacks are now the 512 B one (../25.8%), BT LW WQ (../30.6%) and BT RX pri (../34.8%). None has been tested under
   Bluetooth management traffic (a Manager session over Bluetooth), Studio, or sustained typing. A short typing window
   is evidence, not qualification.
 
@@ -543,13 +543,13 @@ are consistent with it.
 
 Measured, one run. `tools/bench/webhid_upload.html` (the real `transfer_client.js`, no Python in the data path) uploaded
 the same Lapwing Base install plan as every earlier run (29 segments, 1,831,220 staged bytes). Python prepared the plan
-(`prepare_chrome_upload.py`); the browser opened its own staged-update session and ran the upload.
+(../`prepare_chrome_upload.py`); the browser opened its own staged-update session and ran the upload.
 
 | Path | Whole upload | Useful rate | Frames / acks / NAKs / rewinds / stalls |
 | --- | --- | --- | --- |
-| Python client, native `hidapi`, per-frame ACK (7.1) | 45.1 s | 39.6 KiB/s | 38,396 / 38,396 / 0 / 0 / 0 |
-| Python client, native `hidapi`, cumulative ACK (7.2) | 26.8-27.0 s | 66.3-66.7 KiB/s | 38,396 / 9,599 / 0 / 0 / 0 |
-| JS client via the Python relay (7.4) | 28.15 s | about 63.5 KiB/s | 38,396 / 9,599 / 0 / 0 / 0 |
+| Python client, native `hidapi`, per-frame ACK (../7.1) | 45.1 s | 39.6 KiB/s | 38,396 / 38,396 / 0 / 0 / 0 |
+| Python client, native `hidapi`, cumulative ACK (../7.2) | 26.8-27.0 s | 66.3-66.7 KiB/s | 38,396 / 9,599 / 0 / 0 / 0 |
+| JS client via the Python relay (../7.4) | 28.15 s | about 63.5 KiB/s | 38,396 / 9,599 / 0 / 0 / 0 |
 | **JS client in Chrome over WebHID** | **28.59 s** | **62.5 KiB/s** | **38,396 / 9,599 / 0 / 0 / 0** |
 
 - Stages in Chrome: BEGIN 57 ms, stream 27.26 s, END to VERIFIED 2 ms, COMMIT 1.27 s. The catalog afterwards is intact
@@ -566,7 +566,7 @@ the same Lapwing Base install plan as every earlier run (29 segments, 1,831,220 
 Measured, one run. The page asked the keyboard which transport the chosen device used and reported `BLUETOOTH`. Plan:
 Lapwing Proper Nouns, 5 segments, 260,328 staged bytes (a smaller package than the USB runs, because of the speed below).
 
-| | USB (7.8) | Bluetooth |
+| | USB (../7.8) | Bluetooth |
 | --- | --- | --- |
 | Package | Lapwing Base, 1,831,220 B | Lapwing Proper Nouns, 260,328 B |
 | Whole upload | 28.6 s | **417.3 s** |
@@ -585,7 +585,7 @@ Lapwing Proper Nouns, 5 segments, 260,328 staged bytes (a smaller package than t
   connection interval, PHY and MTU were not read.
 - Memory during this session was not captured (the commit restarts the keyboard and clears the marks). The next run samples
   `memory_report` over USB during the Bluetooth upload.
-- A second run (`?via=bluetooth&window=16`) with `memory_report` sampled over USB during the upload was prepared but not
+- A second run (../`?via=bluetooth&window=16`) with `memory_report` sampled over USB during the upload was prepared but not
   run: the sampler covered about 45 minutes with no upload. To resume: `prepare_chrome_upload.py lapwing-proper OUT.json
   --uninstall-first`, start the sampler, then open the page. The keyboard is back in its original state (Lapwing Proper
   Nouns uninstalled, Lapwing Base installed and enabled).
@@ -597,8 +597,8 @@ Build: the plain Measure image (`NiceNano-Left-Measure-32-libcreport`, no heap-r
 | Loss | Stream stage | Useful rate | Data frames sent | NAKs | Rewinds | Stalls | Result |
 |---|---|---|---|---|---|---|---|
 | none | 4.29 s | 60.8 KiB/s | 5,459 | 0 | 0 | 0 | installed |
-| 5% of replies discarded (79) | 7.35 s | 35.5 KiB/s | 5,483 | 0 | 0 | 3 | installed |
-| 5% of frames lost (356) | 16.6 s | 15.7 KiB/s | 7,341 | 1,526 | 275 | 11 | installed |
+| 5% of replies discarded (../79) | 7.35 s | 35.5 KiB/s | 5,483 | 0 | 0 | 3 | installed |
+| 5% of frames lost (../356) | 16.6 s | 15.7 KiB/s | 7,341 | 1,526 | 275 | 11 | installed |
 | both 5% (340 + 158) | 23.5 s | 11.1 KiB/s | 7,250 | 1,330 | 255 | 18 | installed |
 
 Every run completed and was accepted by the device's CRC check, so lost frames and lost ACKs recover on real hardware (the simulator result is now confirmed on the device). A lost reply costs a timeout; a lost frame costs a rewind, which is why it is far more expensive. Real USB loses almost nothing; this is a resilience result, not a throughput one. Lapwing Proper Nouns was uninstalled again afterwards (catalog back to Lapwing Base only).
@@ -627,7 +627,7 @@ firmware), uninstall then reinstall of Lapwing Base, JS protocol logic, HID rela
   Python's. Wired into `run_all` through `tools/tests/test_js_transfer.py`.
 
 
-## 8. Boardsource 64 MiB qualification handoff (2026-11-27)
+## 8. Boardsource 64 MiB qualification handoff (../2026-11-27)
 
 The combined lab configuration reopened the 64 MiB catalog with replay,
 binary transfer and fast Bluetooth all enabled. Sharing the two replay

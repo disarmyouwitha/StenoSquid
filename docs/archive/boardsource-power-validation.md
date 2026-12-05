@@ -13,7 +13,7 @@ The installed everyday left firmware uses active-low P0.31, a 2 MHz QSPI clock, 
 
 Keep USB connected and the physical power switch ON. Close dictionary/editor clients; do not send HID lookup/status commands during the idle measurement, since they can wake or hold the flash. Keep C2 and R2 absent initially.
 
-1. Meter: DC volts, leads in COM and V/ohms. Black to host header 6 (GND), red to 5 (switched VCC). Use stable connections and do not move wiring while powered.
+1. Meter: DC volts, leads in COM and V/ohms. Black to host header 6 (../GND), red to 5 (switched VCC). Use stable connections and do not move wiring while powered.
 2. Select Javelin with the right middle thumb key. Record the powered voltage.
 3. Return to Qwerty using the left outer thumb key. Begin observing immediately. Do not change the physical power switch or disconnect USB.
 4. Around 30 seconds after leaving Javelin, note when voltage starts to fall and how it changes. Record stable off voltage at about 35 and 45 seconds after leaving the layer. Multimeter display refresh limits timing accuracy.

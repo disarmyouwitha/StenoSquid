@@ -86,7 +86,7 @@ firmware hashes. Everyday rollback UF2s are in
 `build/boardsource-corrected-right/zephyr/zmk.uf2`. These paths describe local
 session evidence; they are not downloadable release artifacts.
 
-[Breakout wiring illustration](images/boardsource-wiring/boardsource-adafruit-breadboard.png)
+[Breakout wiring illustration](../images/boardsource-wiring/boardsource-adafruit-breadboard.png)
 uses component-side orientation and net labels; its breadboard holes are
 illustrative, not a hole-by-hole placement prescription.
 
