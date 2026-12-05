@@ -1,6 +1,10 @@
 #include "zmk_javelin_steno/zmk_platform_shim.h"
 
 #include "console.h"
+#if defined(CONFIG_ZMK_JAVELIN_STENO_BROWSER_DICTIONARY) && defined(CONFIG_ZMK_STENO_SQUID_STROKE_TAPE)
+#include "steno_squid/overlay_telemetry.h"
+#define STENO_SQUID_OVERLAY_TELEMETRY 1
+#endif
 #include "button_script_manager.h"
 #include "container/list.h"
 #include "dictionary/dictionary_list.h"
@@ -333,6 +337,9 @@ void zmk_javelin_steno_process_key(int steno_key_index, bool is_press) {
     return;
   }
   if (delivery.interrupted) {
+#ifdef STENO_SQUID_OVERLAY_TELEMETRY
+    steno_squid_overlay_cancel(k_uptime_get_32());
+#endif
     stenoRepeat.value.Process(StenoKeyState(), StenoAction::CANCEL_ALL);
     new (processor) StenoProcessor(stenoRepeat.value);
 #ifdef CONFIG_ZMK_STENO_SQUID_PRACTICE
@@ -355,8 +362,15 @@ void zmk_javelin_steno_process_key(int steno_key_index, bool is_press) {
 #endif
 #ifdef CONFIG_ZMK_STENO_SQUID_NATIVE_STORE
   steno_squid_stroke_feed_begin(when, hints);
+#ifdef STENO_SQUID_OVERLAY_TELEMETRY
+  steno_squid_overlay_key(when, steno_key_index, is_press);
+#endif
 #else
-  steno_squid_stroke_feed_begin(k_uptime_get_32(), hints);
+  const uint32_t tape_when = k_uptime_get_32();
+  steno_squid_stroke_feed_begin(tape_when, hints);
+#ifdef STENO_SQUID_OVERLAY_TELEMETRY
+  steno_squid_overlay_key(tape_when, steno_key_index, is_press);
+#endif
 #endif
 #endif
   processor->Process(static_cast<StenoKey>(steno_key_index), is_press);
@@ -376,6 +390,9 @@ void zmk_javelin_steno_process_key(int key,bool pressed) {
 }
 // Called only with the flash/engine mutex held, including the raw failure path.
 void zmk_javelin_steno_native_cancel(void) {
+#ifdef STENO_SQUID_OVERLAY_TELEMETRY
+  steno_squid_overlay_cancel(k_uptime_get_32());
+#endif
   if(processor) {
     stenoRepeat.value.Process(StenoKeyState(),StenoAction::CANCEL_ALL);
     new (processor) StenoProcessor(stenoRepeat.value);

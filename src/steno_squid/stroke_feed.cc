@@ -10,6 +10,9 @@
 #include "writer.h"
 #include "split_status.h"
 #include "stroke_feed.h"
+#ifdef CONFIG_ZMK_JAVELIN_STENO_BROWSER_DICTIONARY
+#include "overlay_telemetry.h"
+#endif
 #include "stroke_hint_policy.h"
 #ifdef CONFIG_ZMK_STENO_SQUID_NATIVE_STORE
 #include "native_input.h"
@@ -69,6 +72,9 @@ bool InputWaiting() {
 uint32_t startCycles;
 #endif
 bool active;
+#ifdef CONFIG_ZMK_JAVELIN_STENO_BROWSER_DICTIONARY
+uint32_t tape_time;
+#endif
 
 void Publish(const steno_squid_tape_event &event) {
   static uint8_t sequence;
@@ -126,6 +132,9 @@ extern "C" void steno_squid_stroke_feed_begin(uint32_t when, bool hints) {
     return; // Never nested. A second begin would lose the first one's flags.
   }
   active = true;
+#ifdef CONFIG_ZMK_JAVELIN_STENO_BROWSER_DICTIONARY
+  tape_time = when;
+#endif
   tapeWriter.count = 0;
   paperTapeWasEnabled = Console::IsEventEnabled(ConsoleEvent::PAPER_TAPE);
   Console::EnableEvent(ConsoleEvent::PAPER_TAPE);
@@ -188,6 +197,9 @@ extern "C" void steno_squid_stroke_feed_end(void) {
   // handles keys, so watch for anything over a few milliseconds.
   LOG_INF("[tape] stroke handled in %u us%s", (unsigned)k_cyc_to_us_floor32(cycles),
           event.hint ? ", with a hint" : "");
+#endif
+#ifdef CONFIG_ZMK_JAVELIN_STENO_BROWSER_DICTIONARY
+  if (event.mask != 0) steno_squid_overlay_chord(tape_time, event.mask);
 #endif
   Publish(event);
 }

@@ -1,6 +1,8 @@
 #include "console.h"
 #include "javelin_hid_transport.h"
 #include "console_commands.h"
+#include "overlay_telemetry.h"
+#include "overlay_telemetry_packet.h"
 #ifdef CONFIG_ZMK_JAVELIN_STENO_HID_PROVISIONING
 #include "native_store_runtime.h"
 #ifdef CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION
@@ -35,6 +37,71 @@ K_MSGQ_DEFINE(received_reports, sizeof(Report), 40, 4);
 alignas(4) uint8_t transmit_report[REPORT_BYTES];
 
 constexpr uint8_t descriptor[] = {JAVELIN_HID_REPORT_MAP};
+namespace telemetry = steno_squid_overlay;
+static_assert(telemetry::report_bytes == REPORT_BYTES);
+
+struct TelemetryBuffer {
+    static constexpr size_t capacity = 32;
+    telemetry::Event events[capacity];
+    size_t head;
+    size_t count;
+    uint32_t nonce;
+    uint32_t next_sequence;
+    uint32_t expires;
+};
+static TelemetryBuffer tape{};
+static k_spinlock tape_lock;
+
+void record_telemetry(uint32_t when, telemetry::Kind kind, uint32_t value) {
+    if (!steno_squid_usb_hid_ready()) return;
+    const auto lock = k_spin_lock(&tape_lock);
+    if (tape.nonce && static_cast<int32_t>(tape.expires - k_uptime_get_32()) > 0) {
+        const uint32_t sequence = tape.next_sequence++;
+        // Keep already queued evidence; a discarded event still consumes a sequence.
+        if (tape.count < TelemetryBuffer::capacity) {
+            const size_t position = (tape.head + tape.count) % TelemetryBuffer::capacity;
+            tape.events[position] = {sequence, when, kind, value};
+            ++tape.count;
+        }
+    }
+    k_spin_unlock(&tape_lock, lock);
+}
+
+bool reply_telemetry(const uint8_t *request, uint8_t *reply) {
+    if (request[1] != telemetry::version) return false;
+    const uint32_t nonce = telemetry::read32(request + 3);
+    if (!nonce) return false;
+    const auto lock = k_spin_lock(&tape_lock);
+    if (request[2] == telemetry::stop) {
+        if (tape.nonce == nonce) tape.nonce = 0;
+        k_spin_unlock(&tape_lock, lock);
+        return false;
+    }
+    if (request[2] != telemetry::poll) {
+        k_spin_unlock(&tape_lock, lock);
+        return false;
+    }
+    const uint32_t now = k_uptime_get_32();
+    if (tape.nonce != nonce || static_cast<int32_t>(tape.expires - now) <= 0) {
+        tape.nonce = nonce;
+        tape.count = tape.head = 0;
+        tape.next_sequence = 0;
+    }
+    tape.expires = now + 1000;
+    const size_t count = MIN(tape.count, telemetry::max_events);
+    reply[0] = telemetry::magic;
+    reply[1] = telemetry::version;
+    reply[2] = static_cast<uint8_t>(count);
+    telemetry::write32(reply + 3, nonce);
+    telemetry::write32(reply + 7, tape.next_sequence);
+    for (size_t i = 0; i < count; ++i) {
+        telemetry::write_event(reply + telemetry::header_bytes + i * telemetry::event_bytes, tape.events[tape.head]);
+        tape.head = (tape.head + 1) % TelemetryBuffer::capacity;
+    }
+    tape.count -= count;
+    k_spin_unlock(&tape_lock, lock);
+    return true;
+}
 
 void input_complete(const device *) {
     k_sem_give(&transmit_ready);
@@ -209,6 +276,9 @@ void hid_worker(void *, void *, void *) {
     for (;;) {
         if (!steno_squid_usb_hid_ready()) {
             k_sem_give(&transmit_ready);
+            const auto lock = k_spin_lock(&tape_lock);
+            tape.nonce = 0;
+            k_spin_unlock(&tape_lock, lock);
         }
         bool partial = false;
         for (auto &buffer : buffers) {
@@ -241,6 +311,14 @@ void hid_worker(void *, void *, void *) {
             continue;
         }
         HidWriter writer(report);
+
+        if (report.bytes[0] == telemetry::magic) {
+            uint8_t reply[REPORT_BYTES]{};
+            if (!report.bluetooth && reply_telemetry(report.bytes, reply)) {
+                writer.Write(reinterpret_cast<const char *>(reply), sizeof(reply));
+            }
+            continue;
+        }
 
 #ifdef CONFIG_ZMK_STENO_SQUID_TRANSFER_SESSION
         // Binary transfer frames start with 0xB5, which console text and Base64 never
@@ -333,6 +411,20 @@ void hid_worker(void *, void *, void *) {
     }
 }
 } // namespace
+
+void steno_squid_overlay_key(uint32_t when, int index, bool pressed) {
+    if (index >= 0 && index < 64) {
+        record_telemetry(when, pressed ? telemetry::Kind::down : telemetry::Kind::up, static_cast<uint32_t>(index));
+    }
+}
+
+void steno_squid_overlay_chord(uint32_t when, uint32_t mask) {
+    record_telemetry(when, telemetry::Kind::chord, mask);
+}
+
+void steno_squid_overlay_cancel(uint32_t when) {
+    record_telemetry(when, telemetry::Kind::cancel, 0);
+}
 
 #ifdef CONFIG_ZMK_JAVELIN_STENO_BLE_HID
 extern "C" int steno_squid_javelin_ble_receive(const void *data, size_t size, uint32_t session) {
