@@ -41,6 +41,10 @@ struct k_msgq { size_t size; std::deque<std::vector<uint8_t>> messages; };
 inline int k_sem_take(k_sem *s, int) { if (!s->count) return -1; s->count=0; return 0; }
 inline void k_sem_give(k_sem *s) { s->count=1; }
 inline int64_t k_uptime_get() { return now; }
+inline uint32_t k_uptime_get_32() { return static_cast<uint32_t>(now); }
+struct k_spinlock {};
+inline int k_spin_lock(k_spinlock *) { return 0; }
+inline void k_spin_unlock(k_spinlock *, int) {}
 inline int k_msgq_put(k_msgq *q, const void *p, int) {
     q->messages.emplace_back((const uint8_t *)p,(const uint8_t *)p+q->size); return 0;
 }
@@ -109,6 +113,7 @@ void reset() {
     commands.clear();usb_tx.clear();ble_tx.clear();received_reports.messages.clear();
     for(auto &b:buffers) reset_buffer(b);
     k_sem_give(&transmit_ready);usb_ready=true;live_session=2;
+    tape = {};
     console_ready = true;
     provision_command.clear();
     usb_complete = true;
@@ -120,6 +125,15 @@ void usb(const std::string &s) {
 }
 void ble(const std::string &s,uint32_t session=2) {
     assert(steno_squid_javelin_ble_receive(s.data(),s.size(),session)==0);
+}
+std::string telemetry_request(uint32_t nonce, uint8_t command = telemetry::poll) {
+    std::string packet(REPORT_BYTES, '\0');
+    auto *bytes = reinterpret_cast<uint8_t *>(packet.data());
+    bytes[0] = telemetry::magic;
+    bytes[1] = telemetry::version;
+    bytes[2] = command;
+    telemetry::write32(bytes + 3, nonce);
+    return packet;
 }
 void run() { try { hid_worker(nullptr,nullptr,nullptr); } catch(Done &) {} }
 int main() {
@@ -253,6 +267,47 @@ int main() {
     wireless.Flush();
     assert(wireless.Failed() && ble_tx.empty());
 
+    reset();
+    usb_ready = false;
+    const auto ble_poll = telemetry_request(5);
+    ble(ble_poll, 1);
+    run();
+    assert(ble_tx.empty());
+    ble(ble_poll);
+    run();
+    assert(ble_tx.size() == 1 && ble_tx.back()[2] == 0);
+    steno_squid_overlay_key(101, 2, true);
+    steno_squid_overlay_key(118, 2, false);
+    steno_squid_overlay_chord(119, 1u << 2);
+    ble(ble_poll);
+    run();
+    const auto &trace = ble_tx.back();
+    assert(trace[2] == 3 && telemetry::read32(trace.data() + 7) == 3);
+    const auto *down = trace.data() + telemetry::header_bytes;
+    const auto *up = down + telemetry::event_bytes;
+    const auto *chord = up + telemetry::event_bytes;
+    assert(telemetry::read32(down) == 0 && telemetry::read32(down + 4) == 101 &&
+           down[8] == static_cast<uint8_t>(telemetry::Kind::down));
+    assert(telemetry::read32(up) == 1 && telemetry::read32(up + 4) == 118 &&
+           up[8] == static_cast<uint8_t>(telemetry::Kind::up));
+    assert(telemetry::read32(chord) == 2 && telemetry::read32(chord + 4) == 119 &&
+           chord[8] == static_cast<uint8_t>(telemetry::Kind::chord));
+
+    usb_ready = true;
+    usb(telemetry_request(8));
+    ble(ble_poll);
+    run();
+    assert(usb_tx.size() == 1 && ble_tx.size() == 2);
+    // A BLE client may not revoke the USB lease with a matching stream ID.
+    ble(telemetry_request(8, telemetry::stop));
+    ble(ble_poll);
+    run();
+    assert(ble_tx.size() == 2);
+    usb_ready = false;
+    ble(ble_poll);
+    run();
+    assert(ble_tx.size() == 3 && telemetry::read32(ble_tx.back().data() + 7) == 0);
+
     assert(steno_squid_javelin_ble_receive("x",64,2)==-EINVAL);
     assert(steno_squid_javelin_ble_receive("",0,2)==-EINVAL);
 }
@@ -273,7 +328,7 @@ def main():
                         str(ROOT / "src/steno_squid"), str(root / "test.cc"),
                         "-o", str(root / "test")], check=True)
         subprocess.run([str(root / "test")], check=True)
-    print("PASS: BLE without USB, transport isolation, stale sessions, allowlist, flash not ready, Bluetooth provisioning and USB-only recovery, overflow, USB reconnect, stalled response and in-flight ownership")
+    print("PASS: BLE without USB, transport isolation, stale sessions, allowlist, flash not ready, Bluetooth provisioning and USB-only recovery, overflow, USB reconnect, stalled response and in-flight ownership; timestamped BLE telemetry and USB handoff")
 
 
 if __name__ == "__main__":

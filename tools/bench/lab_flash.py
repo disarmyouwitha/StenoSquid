@@ -94,6 +94,15 @@ def single_uf2_drive():
     return drives[0] if drives else None
 
 
+
+def left_console_tools():
+    dictionary_tools = Path(__file__).resolve().parents[1] / "dictionaries"
+    sys.path.insert(0, str(dictionary_tools))
+    import import_personal
+
+    return import_personal
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("uf2", type=Path)
@@ -118,9 +127,7 @@ def main():
         if args.right:
             request_right_bootloader(serial)
         else:
-            from import_personal import open_console
-
-            with open_console(serial) as console:
+            with left_console_tools().open_console(serial) as console:
                 serial = console.serial
                 reply = console.command("native_install lab-bootloader", timeout=5)
             print(reply)
@@ -151,10 +158,8 @@ def main():
             return False
         if verify_mac_usb:
             return mac_usb_serial_present(serial)
-        from import_personal import usb_console_devices
-
         try:
-            return usb_console_devices(serial)
+            return left_console_tools().usb_console_devices(serial)
         except Exception:
             return None
 

@@ -41,11 +41,12 @@ namespace telemetry = steno_squid_overlay;
 static_assert(telemetry::report_bytes == REPORT_BYTES);
 
 struct TelemetryBuffer {
-    static constexpr size_t capacity = 32;
+    static constexpr size_t capacity = 64;
     telemetry::Event events[capacity];
     size_t head;
     size_t count;
     uint32_t nonce;
+    uint32_t bluetooth_session; // Zero for USB.
     uint32_t next_sequence;
     uint32_t expires;
 };
@@ -53,7 +54,6 @@ static TelemetryBuffer tape{};
 static k_spinlock tape_lock;
 
 void record_telemetry(uint32_t when, telemetry::Kind kind, uint32_t value) {
-    if (!steno_squid_usb_hid_ready()) return;
     const auto lock = k_spin_lock(&tape_lock);
     if (tape.nonce && static_cast<int32_t>(tape.expires - k_uptime_get_32()) > 0) {
         const uint32_t sequence = tape.next_sequence++;
@@ -67,13 +67,15 @@ void record_telemetry(uint32_t when, telemetry::Kind kind, uint32_t value) {
     k_spin_unlock(&tape_lock, lock);
 }
 
-bool reply_telemetry(const uint8_t *request, uint8_t *reply) {
+bool reply_telemetry(const Report &report, uint8_t *reply) {
+    const auto *request = report.bytes;
+    const uint32_t session = report.bluetooth ? report.session : 0;
     if (request[1] != telemetry::version) return false;
     const uint32_t nonce = telemetry::read32(request + 3);
     if (!nonce) return false;
     const auto lock = k_spin_lock(&tape_lock);
     if (request[2] == telemetry::stop) {
-        if (tape.nonce == nonce) tape.nonce = 0;
+        if (tape.nonce == nonce && tape.bluetooth_session == session) tape.nonce = 0;
         k_spin_unlock(&tape_lock, lock);
         return false;
     }
@@ -82,8 +84,16 @@ bool reply_telemetry(const uint8_t *request, uint8_t *reply) {
         return false;
     }
     const uint32_t now = k_uptime_get_32();
-    if (tape.nonce != nonce || static_cast<int32_t>(tape.expires - now) <= 0) {
+    const bool active = tape.nonce && static_cast<int32_t>(tape.expires - now) > 0;
+    // USB has priority while its client is polling. A stale USB lease does not
+    // block Bluetooth after unplugging.
+    if (active && session && !tape.bluetooth_session && steno_squid_usb_hid_ready()) {
+        k_spin_unlock(&tape_lock, lock);
+        return false;
+    }
+    if (!active || tape.nonce != nonce || tape.bluetooth_session != session) {
         tape.nonce = nonce;
+        tape.bluetooth_session = session;
         tape.count = tape.head = 0;
         tape.next_sequence = 0;
     }
@@ -277,7 +287,7 @@ void hid_worker(void *, void *, void *) {
         if (!steno_squid_usb_hid_ready()) {
             k_sem_give(&transmit_ready);
             const auto lock = k_spin_lock(&tape_lock);
-            tape.nonce = 0;
+            if (!tape.bluetooth_session) tape.nonce = 0;
             k_spin_unlock(&tape_lock, lock);
         }
         bool partial = false;
@@ -314,7 +324,7 @@ void hid_worker(void *, void *, void *) {
 
         if (report.bytes[0] == telemetry::magic) {
             uint8_t reply[REPORT_BYTES]{};
-            if (!report.bluetooth && reply_telemetry(report.bytes, reply)) {
+            if (reply_telemetry(report, reply)) {
                 writer.Write(reinterpret_cast<const char *>(reply), sizeof(reply));
             }
             continue;
