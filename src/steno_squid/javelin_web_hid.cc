@@ -42,7 +42,8 @@ static_assert(telemetry::report_bytes == REPORT_BYTES);
 
 struct TelemetryBuffer {
     static constexpr size_t capacity = 64;
-    telemetry::Event events[capacity];
+    // Keep queued events in their wire format so alignment padding costs no RAM.
+    uint8_t events[capacity][telemetry::event_bytes];
     size_t head;
     size_t count;
     uint32_t nonce;
@@ -60,7 +61,7 @@ void record_telemetry(uint32_t when, telemetry::Kind kind, uint32_t value) {
         // Keep already queued evidence; a discarded event still consumes a sequence.
         if (tape.count < TelemetryBuffer::capacity) {
             const size_t position = (tape.head + tape.count) % TelemetryBuffer::capacity;
-            tape.events[position] = {sequence, when, kind, value};
+            telemetry::write_event(tape.events[position], {sequence, when, kind, value});
             ++tape.count;
         }
     }
@@ -105,7 +106,8 @@ bool reply_telemetry(const Report &report, uint8_t *reply) {
     telemetry::write32(reply + 3, nonce);
     telemetry::write32(reply + 7, tape.next_sequence);
     for (size_t i = 0; i < count; ++i) {
-        telemetry::write_event(reply + telemetry::header_bytes + i * telemetry::event_bytes, tape.events[tape.head]);
+        memcpy(reply + telemetry::header_bytes + i * telemetry::event_bytes, tape.events[tape.head],
+               telemetry::event_bytes);
         tape.head = (tape.head + 1) % TelemetryBuffer::capacity;
     }
     tape.count -= count;
