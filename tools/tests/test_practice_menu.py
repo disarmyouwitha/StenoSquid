@@ -65,7 +65,7 @@ bool steno_squid_trouble_begin() { return steno_squid_model_trouble_begin(&progr
 void steno_squid_build_begin() { steno_squid_model_build_begin(&progress_model,sys_rand32_get); }
 void steno_squid_multi_begin() { steno_squid_model_multi_begin(&progress_model,sys_rand32_get); }
 void steno_squid_speed_timeout() { steno_squid_model_timeout(&progress_model); }
-void steno_squid_hands_begin() { steno_squid_model_hands_begin(&progress_model); }
+void steno_squid_hands_begin(unsigned rounds) { steno_squid_model_hands_begin(&progress_model, rounds); }
 void steno_squid_hands_answer(unsigned round, bool correct, uint32_t ms) { steno_squid_model_hands_answer(&progress_model,round,correct,ms); }
 unsigned steno_squid_words_prompt(unsigned round) { return progress_model.run.deck[round < 10 ? round : 9]; }
 void steno_squid_words_answer(unsigned round, bool correct, uint32_t ms) { steno_squid_model_answer(&progress_model,round,correct,ms); }
@@ -108,16 +108,20 @@ int main() {
   tap(StenoKey::KL);  // Menu does not score strokes.
   assert(lookups == 0 && practice.menu);
   tap(StenoKey::STAR1);
+  assert(practice.drill == STENO_SQUID_PRACTICE_RHYME && practice.menu);
+  tap(StenoKey::STAR1);
+  assert(practice.drill == STENO_SQUID_PRACTICE_BOTH && practice.menu);
+  tap(StenoKey::STAR1);
   assert(practice.drill == STENO_SQUID_PRACTICE_TROUBLE && practice.menu);
   tap(StenoKey::A);
   assert(!practice.menu && progress_model.run.active && practice.drill==STENO_SQUID_PRACTICE_WORDS);
   assert(lookups==0); // Try Words starts a Words round without scoring the start key.
-  tap(StenoKey::STAR1); // Back to Trouble.
+  tap(StenoKey::STAR1);tap(StenoKey::STAR1);tap(StenoKey::STAR1); // Back to Trouble.
   assert(practice.menu && practice.drill==STENO_SQUID_PRACTICE_TROUBLE);
   progress_model.record.words[42].misses=1;
   tap(StenoKey::A);
   assert(!practice.menu && practice_prompt()==42);
-  tap(StenoKey::STAR3); // Trouble wraps forward to Words.
+  tap(StenoKey::STAR3);tap(StenoKey::STAR3);tap(StenoKey::STAR3); // Trouble wraps to Words.
   assert(practice.drill == STENO_SQUID_PRACTICE_WORDS && practice.menu);
   tap(StenoKey::STAR4);
   assert(practice.drill == STENO_SQUID_PRACTICE_LEFT);
@@ -272,6 +276,63 @@ int main() {
   }
   assert(practice_view.state==sent.state && practice_screen==sent.state);
   assert(!strcmp(practice_view.prompt,steno_squid_words[299].word));
+  tap(StenoKey::STAR1);
+  tap(StenoKey::STAR1);
+  assert(practice.drill == STENO_SQUID_PRACTICE_BOTH && practice.menu);
+  tap(StenoKey::A);
+  const unsigned both_xp = progress_model.record.xp;
+  const unsigned count = steno_squid_practice_prompt_count(STENO_SQUID_PRACTICE_BOTH);
+  assert(count == 21);
+  unsigned visits[21] = {};
+  unsigned previous = count;
+  for (unsigned round = 0; round < 50; ++round) {
+    assert(practice.round == round && practice.feedback == STENO_SQUID_PRACTICE_PROMPT);
+    const unsigned prompt = practice_prompt();
+    assert(prompt < count && prompt != previous);
+    ++visits[prompt];
+    previous = prompt;
+    tap(StenoKey::KL);
+    now += 250;
+    practice_advance(nullptr);
+  }
+  for (unsigned visits_for_key : visits) assert(visits_for_key >= 2 && visits_for_key <= 3);
+  assert(practice.feedback == STENO_SQUID_PRACTICE_DONE && practice.round == 50);
+  assert(progress_model.run.finished && practice.best == 50);
+  assert(progress_model.record.xp == both_xp + 110);
+  steno_squid_practice_view_snapshot(&sent);
+  sent.progress = steno_squid_practice_pack_progress(progress_model.record.xp, 0, 0, 1,
+                                                    progress_model.run.earned, false);
+  const unsigned both_size = steno_squid_practice_encode(&sent, bytes);
+  for (unsigned i = 0; i < (both_size + 4) / 5; ++i) {
+    zmk_behavior_binding packet{};
+    steno_squid_practice_fragment(bytes, both_size, 2, i, &packet.param1, &packet.param2);
+    assert(status_received(&packet,{}) == 0);
+  }
+  assert(practice_view.state == sent.state && practice_view.progress == sent.progress);
+  tap(StenoKey::STAR3);
+  assert(practice.drill == STENO_SQUID_PRACTICE_RHYME && practice.menu);
+  tap(StenoKey::A);
+  const unsigned rhyme_xp = progress_model.record.xp;
+  const char *first_rhymes[] = {"HAT", "RAT", "KAT", "PAT", "SAT"};
+  answer_correct = false;
+  tap(StenoKey::KL);
+  assert(practice.feedback == STENO_SQUID_PRACTICE_INCORRECT && practice.round == 0);
+  answer_correct = true;
+  for (unsigned round = 0; round < 30; ++round) {
+    assert(practice.round == round && practice_prompt() == round);
+    steno_squid_practice_view_snapshot(&sent);
+    assert(!strcmp(sent.outline, "Chord keys"));
+    assert(!strcmp(sent.prompt, steno_squid_practice_outline(practice.drill, round)));
+    if (round < 5) assert(!strcmp(sent.prompt, first_rhymes[round]));
+    tap(StenoKey::KL);
+    now += 250;
+    practice_advance(nullptr);
+  }
+  assert(practice.feedback == STENO_SQUID_PRACTICE_DONE && practice.round == 30);
+  assert(progress_model.run.finished && progress_model.record.xp == rhyme_xp + 70);
+  tap(StenoKey::A);
+  tap(StenoKey::A);
+  assert(!practice.menu && practice_prompt() == 0);
   zmk_behavior_binding host_packet{1,STENO_SQUID_HOST_STATUS_PROTOCOL};
   assert(status_received(&host_packet,{})==0 && host_disconnected);
   host_packet.param1=0;

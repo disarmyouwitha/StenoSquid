@@ -15,7 +15,7 @@ static lv_obj_t *drill_choices[PRACTICE_MENU_ROWS];
 static lv_obj_t *navigation_label;
 static lv_obj_t *start_label;
 static unsigned menu_first;
-static const char *const choices[] = {"WORDS 10", "LEFT 30", "RIGHT 30", "COLUMNS", "Build-Up", "Multi-", "SPEED", "TROUBLE"};
+static const char *const choices[] = {"WORDS 10", "LEFT 30", "RIGHT 30", "COLUMNS", "Build-Up", "Multi-", "SPEED", "TROUBLE", "BOTH 50", "RHYME 30"};
 BUILD_ASSERT(sizeof(choices) / sizeof(choices[0]) == STENO_SQUID_PRACTICE_DRILL_COUNT);
 static lv_obj_t *drill_label;
 static lv_obj_t *drill_separator;
@@ -94,7 +94,10 @@ static void progress_labels(void) {
     if (steno_squid_practice_feedback_value(last_practice) != STENO_SQUID_PRACTICE_DONE) return;
     if (speed) snprintf(text,sizeof(text),"%u/%u",steno_squid_practice_counter(last_practice,STENO_SQUID_PRACTICE_ROUND_SHIFT),STENO_SQUID_SPEED_ROUNDS);
     else if (words) snprintf(text, sizeof(text), "%u/10", steno_squid_practice_first_try(last_progress));
-    else snprintf(text, sizeof(text), "%u/%u", STENO_SQUID_HAND_ROUNDS, STENO_SQUID_HAND_ROUNDS);
+    else {
+        const unsigned total = steno_squid_practice_rounds(drill);
+        snprintf(text, sizeof(text), "%u/%u", total, total);
+    }
     fit_text(prompt_label, text, true);
     lv_obj_set_style_text_font(prompt_label, &lv_font_montserrat_20, 0);
     snprintf(text, sizeof(text), "Lv %u", level);
@@ -260,7 +263,7 @@ lv_obj_t *steno_squid_practice_widget_create(lv_obj_t *parent) {
 }
 
 void steno_squid_practice_widget_update(uint32_t practice) {
-    static const char *const drill_names[] = {"WORDS", "LEFT", "RIGHT", "COLUMNS", "Build-Up", "Multi-", "SPEED", "TROUBLE"};
+    static const char *const drill_names[] = {"WORDS", "LEFT", "RIGHT", "COLUMNS", "Build-Up", "Multi-", "SPEED", "TROUBLE", "BOTH", "RHYME"};
     static const char *const feedback_names[] = {"READY", "CORRECT", "RETRY"};
     if (last_practice == practice && !view_dirty) {
         return;

@@ -197,18 +197,18 @@ static inline bool steno_squid_model_answer(struct steno_squid_practice_model *m
     return true;
 }
 
-static inline void steno_squid_model_hands_begin(struct steno_squid_practice_model *model) {
+static inline void steno_squid_model_hands_begin(struct steno_squid_practice_model *model,
+                                                 unsigned rounds) {
     memset(&model->run, 0, sizeof(model->run));
     model->run.review = STENO_SQUID_NO_REVIEW;
     model->run.active = model->run.hand = true;
-    model->run.limit = STENO_SQUID_HAND_ROUNDS;
+    model->run.limit = rounds;
 }
 
 static inline void steno_squid_model_sequence_begin(struct steno_squid_practice_model *model,
                                                    unsigned count, uint32_t (*random_word)(void)) {
-    steno_squid_model_hands_begin(model);
+    steno_squid_model_hands_begin(model, STENO_SQUID_WORD_ROUNDS);
     model->run.multi = true;
-    model->run.limit = STENO_SQUID_WORD_ROUNDS;
     bool used[STENO_SQUID_MULTI_COUNT] = {false};
     for (unsigned i=0;i<STENO_SQUID_WORD_ROUNDS;i++) {
         unsigned choice = ((uint64_t)random_word() * (count-i)) >> 32;
@@ -228,8 +228,8 @@ static inline void steno_squid_model_build_begin(struct steno_squid_practice_mod
 }
 
 /* One XP for a correct key. Every fifth consecutive correct key adds a bonus
- * of 1, 2, 3, 4, then 5 XP (capped there). A clean 30-key run totals 70 XP
- * including completion, fitting the same bounded result packet as WORDS. */
+ * of 1, 2, 3, 4, then 5 XP (capped there). Clean 30- and 50-key runs total
+ * 70 and 110 XP including completion. */
 static inline bool steno_squid_model_hands_answer(struct steno_squid_practice_model *model,
                                                  unsigned round, bool correct, uint32_t elapsed_ms) {
     struct steno_squid_word_run *run = &model->run;

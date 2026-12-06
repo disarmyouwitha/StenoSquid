@@ -5,6 +5,7 @@
 
 #define STENO_SQUID_WORD_ROUNDS 10u
 #define STENO_SQUID_HAND_ROUNDS 30u
+#define STENO_SQUID_BOTH_ROUNDS 50u
 #define STENO_SQUID_SPEED_ROUNDS 10u
 #define STENO_SQUID_SPEED_SECONDS 30u
 // Three building chords, followed by the complete chord with its word visible.
@@ -25,7 +26,7 @@
 #define STENO_SQUID_PRACTICE_DRILL_SHIFT 25
 #define STENO_SQUID_PRACTICE_DRILL_MASK (15u << STENO_SQUID_PRACTICE_DRILL_SHIFT)
 #define STENO_SQUID_PRACTICE_MENU (1u << 29)
-BUILD_ASSERT(STENO_SQUID_HAND_ROUNDS <= STENO_SQUID_PRACTICE_COUNTER_MASK,
+BUILD_ASSERT(STENO_SQUID_BOTH_ROUNDS <= STENO_SQUID_PRACTICE_COUNTER_MASK,
              "A practice counter field cannot hold the round count");
 
 enum steno_squid_practice_drill {
@@ -37,6 +38,8 @@ enum steno_squid_practice_drill {
     STENO_SQUID_PRACTICE_MULTI,
     STENO_SQUID_PRACTICE_SPEED,
     STENO_SQUID_PRACTICE_TROUBLE,
+    STENO_SQUID_PRACTICE_BOTH,
+    STENO_SQUID_PRACTICE_RHYME,
     STENO_SQUID_PRACTICE_DRILL_COUNT,
 };
 
@@ -88,26 +91,46 @@ static inline uint32_t steno_squid_practice_xp(uint64_t progress) { return progr
  */
 static inline const char *const *steno_squid_practice_prompts(enum steno_squid_practice_drill drill,
                                                               unsigned *count) {
-    static const char *const left[] = {
+    static const char *const hands[] = {
+        /* Keep the left-hand keys first so LEFT and RIGHT can share this table. */
         "S", "T", "K", "P", "W", "H", "R", "A", "O",
-    };
-    static const char *const right[] = {
         "-F", "-R", "-P", "-B", "-L", "-G", "-T", "-S", "-D", "-Z", "E", "U",
     };
+    enum { left_count = 9, hand_count = sizeof(hands) / sizeof(hands[0]) };
+    BUILD_ASSERT(hand_count < 32, "The BOTH prompt mask must fit in 32 bits");
+    BUILD_ASSERT(2 * hand_count <= STENO_SQUID_BOTH_ROUNDS, "BOTH must cover every key twice");
     static const char *const columns[] = {
         "TK", "PW", "HR", "-FR", "-PB", "-LG", "-TS", "-DZ", "AO", "EU",
     };
+    static const char *const rhymes[] = {
+        "HAT", "RAT", "KAT", "PAT", "SAT",
+        "RAP", "TAP", "SAP", "TRAP", "WRAP",
+        "HOT", "ROT", "POT", "SOT", "TOT",
+        "HAD", "RAD", "PAD", "SAD", "TAD",
+        "HAG", "RAG", "SAG", "TAG", "WAG",
+        "HOP", "POP", "SOP", "TOP", "STOP",
+    };
+    BUILD_ASSERT(sizeof(rhymes) / sizeof(rhymes[0]) == STENO_SQUID_HAND_ROUNDS,
+                 "RHYME needs one prompt per round");
     if (drill == STENO_SQUID_PRACTICE_LEFT) {
-        *count = sizeof(left) / sizeof(left[0]);
-        return left;
+        *count = left_count;
+        return hands;
     }
     if (drill == STENO_SQUID_PRACTICE_RIGHT) {
-        *count = sizeof(right) / sizeof(right[0]);
-        return right;
+        *count = hand_count - left_count;
+        return hands + left_count;
+    }
+    if (drill == STENO_SQUID_PRACTICE_BOTH) {
+        *count = hand_count;
+        return hands;
     }
     if (drill == STENO_SQUID_PRACTICE_COLUMNS) {
         *count = sizeof(columns) / sizeof(columns[0]);
         return columns;
+    }
+    if (drill == STENO_SQUID_PRACTICE_RHYME) {
+        *count = sizeof(rhymes) / sizeof(rhymes[0]);
+        return rhymes;
     }
     *count = 0;
     return 0;
@@ -127,6 +150,7 @@ static inline const char *steno_squid_practice_outline(enum steno_squid_practice
 }
 
 static inline unsigned steno_squid_practice_rounds(enum steno_squid_practice_drill drill) {
+    if (drill == STENO_SQUID_PRACTICE_BOTH) return STENO_SQUID_BOTH_ROUNDS;
     return steno_squid_practice_is_word_like(drill)
                ? STENO_SQUID_WORD_ROUNDS : STENO_SQUID_HAND_ROUNDS;
 }

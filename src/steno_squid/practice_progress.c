@@ -195,9 +195,9 @@ void steno_squid_words_answer(unsigned round, bool correct, uint32_t elapsed_ms)
     if (steno_squid_model_answer(&model, round, correct, elapsed_ms)) generation++;
     k_mutex_unlock(&progress_mutex);
 }
-void steno_squid_hands_begin(void) {
+void steno_squid_hands_begin(unsigned rounds) {
     k_mutex_lock(&progress_mutex, K_FOREVER);
-    steno_squid_model_hands_begin(&model);
+    steno_squid_model_hands_begin(&model, rounds);
     k_mutex_unlock(&progress_mutex);
 }
 void steno_squid_multi_begin(void) {

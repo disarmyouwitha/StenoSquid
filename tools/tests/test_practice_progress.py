@@ -120,7 +120,7 @@ int main(void) {
     save_progress(&save_progress_work);assert(saved_generation==generation);
     reboot();assert(model.record.xp==xp && model.record.words[5].misses==misses+1);
     // Hand drills change only the header, not word blocks.
-    before=writes;steno_squid_hands_begin();
+    before=writes;steno_squid_hands_begin(STENO_SQUID_HAND_ROUNDS);
     for(unsigned i=0;i<STENO_SQUID_HAND_ROUNDS;i++)steno_squid_hands_answer(i,true,1000);
     steno_squid_practice_finish();save_progress(&save_progress_work);
     assert(writes==before+1);

@@ -17,6 +17,7 @@ static struct {
   bool menu;
   bool ignore_chord;
   bool no_dictionary;
+  uint32_t both_remaining;
   uint8_t round;
   uint8_t hand_prompt;
   uint8_t streak;
@@ -42,7 +43,25 @@ static unsigned practice_prompt() {
 // Draws the next hand-drill prompt. After the first, it never repeats the
 // one just shown, which would look as if nothing had happened.
 static void practice_draw_hand_prompt(bool avoid_previous) {
+  if (practice.drill == STENO_SQUID_PRACTICE_RHYME) {
+    practice.hand_prompt = practice.round;
+    return;
+  }
   const unsigned count = steno_squid_practice_prompt_count(practice.drill);
+  if (practice.drill == STENO_SQUID_PRACTICE_BOTH) {
+    uint32_t available = practice.both_remaining;
+    if (!available) {
+      practice.both_remaining = (1u << count) - 1;
+      available = practice.both_remaining;
+      // Keep the previous key in the pool, but skip it on this draw.
+      if (avoid_previous) available &= ~(1u << practice.hand_prompt);
+    }
+    unsigned choice = sys_rand32_get() % __builtin_popcount(available);
+    for (; choice > 0; --choice) available &= available - 1;
+    practice.hand_prompt = __builtin_ctz(available);
+    practice.both_remaining &= ~(1u << practice.hand_prompt);
+    return;
+  }
   if (avoid_previous && count > 1) {
     unsigned next = sys_rand32_get() % (count - 1);
     if (next >= practice.hand_prompt) {
@@ -138,7 +157,8 @@ void steno_squid_practice_view_snapshot(struct steno_squid_practice_view *view) 
       const char *shown = practice.drill == STENO_SQUID_PRACTICE_COLUMNS && outline[0] == '-' ? outline + 1 : outline;
       snprintf(view->prompt, sizeof(view->prompt), "%s", words ? steno_squid_words[id].word : shown);
       snprintf(view->outline, sizeof(view->outline), "%s", words ? outline :
-          practice.drill == STENO_SQUID_PRACTICE_COLUMNS ? "Chord keys" : "Tap key");
+          (practice.drill == STENO_SQUID_PRACTICE_COLUMNS || practice.drill == STENO_SQUID_PRACTICE_RHYME)
+              ? "Chord keys" : "Tap key");
     }
   }
   const unsigned review = steno_squid_practice_review_word();
@@ -247,7 +267,9 @@ static bool practice_process_key(int index, bool pressed) {
           if (practice.drill == STENO_SQUID_PRACTICE_BUILD) steno_squid_build_begin();
           else if (practice.drill == STENO_SQUID_PRACTICE_MULTI) steno_squid_multi_begin();
           else if (practice.drill == STENO_SQUID_PRACTICE_WORDS || practice.drill == STENO_SQUID_PRACTICE_SPEED) steno_squid_words_begin();
-          else if (!steno_squid_practice_word_drill(practice.drill)) steno_squid_hands_begin();
+          else if (!steno_squid_practice_word_drill(practice.drill)) {
+            steno_squid_hands_begin(steno_squid_practice_rounds(practice.drill));
+          }
           if (practice.drill == STENO_SQUID_PRACTICE_SPEED) {
             practice.deadline = SQUID_PRACTICE_NOW() + STENO_SQUID_SPEED_SECONDS * 1000;
             k_work_reschedule(&practice_clock_work, K_TIMEOUT_ABS_MS(SQUID_PRACTICE_NOW() + 1000));

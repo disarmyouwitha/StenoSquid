@@ -7,7 +7,7 @@ extern "C" {
 #endif
 void steno_squid_words_begin(void);
 bool steno_squid_trouble_begin(void);
-void steno_squid_hands_begin(void);
+void steno_squid_hands_begin(unsigned rounds);
 void steno_squid_multi_begin(void);
 void steno_squid_build_begin(void);
 void steno_squid_speed_timeout(void);

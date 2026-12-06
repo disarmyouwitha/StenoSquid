@@ -480,12 +480,28 @@ int main(void) {
             (STENO_SQUID_PRACTICE_MULTI<<STENO_SQUID_PRACTICE_DRILL_SHIFT);
         const uint32_t speed=STENO_SQUID_PRACTICE_ACTIVE|
             (STENO_SQUID_PRACTICE_SPEED<<STENO_SQUID_PRACTICE_DRILL_SHIFT);
-        steno_squid_screen_update(STENO_SQUID_MODE_JAVELIN,NULL,STENO_SQUID_PRACTICE_ACTIVE|STENO_SQUID_PRACTICE_MENU|
-            (STENO_SQUID_PRACTICE_TROUBLE<<STENO_SQUID_PRACTICE_DRILL_SHIFT),85,false);
-        assert(menu_first==5);
-        assert(!strcmp(lv_label_get_text(drill_choices[2]),"TROUBLE"));
-        save("eight-drill-menu");
+        const uint32_t both=STENO_SQUID_PRACTICE_ACTIVE|
+            (STENO_SQUID_PRACTICE_BOTH<<STENO_SQUID_PRACTICE_DRILL_SHIFT);
+        steno_squid_screen_update(STENO_SQUID_MODE_JAVELIN,NULL,both|STENO_SQUID_PRACTICE_MENU,85,false);
+        assert(menu_first==6);
+        assert(!strcmp(lv_label_get_text(drill_choices[2]),"BOTH 50"));
+        save("both-menu");
+        steno_squid_screen_update(STENO_SQUID_MODE_JAVELIN,NULL,both|
+            (STENO_SQUID_PRACTICE_DONE<<STENO_SQUID_PRACTICE_FEEDBACK_SHIFT)|
+            (STENO_SQUID_BOTH_ROUNDS<<STENO_SQUID_PRACTICE_ROUND_SHIFT),85,false);
+        assert(!strcmp(lv_label_get_text(prompt_label),"50/50"));
         struct steno_squid_practice_view view={0};
+        const uint32_t rhyme = STENO_SQUID_PRACTICE_ACTIVE |
+            (STENO_SQUID_PRACTICE_RHYME << STENO_SQUID_PRACTICE_DRILL_SHIFT);
+        steno_squid_screen_update(STENO_SQUID_MODE_JAVELIN,NULL,rhyme|STENO_SQUID_PRACTICE_MENU,85,false);
+        assert(!strcmp(lv_label_get_text(drill_choices[2]),"RHYME 30"));
+        strcpy(view.prompt, "KAT");
+        strcpy(view.outline, "Chord keys");
+        steno_squid_practice_widget_set_view(&view);
+        steno_squid_screen_update(STENO_SQUID_MODE_JAVELIN,NULL,rhyme,85,false);
+        assert(!strcmp(lv_label_get_text(drill_label),"RHYME"));
+        assert(!strcmp(lv_label_get_text(prompt_label),"KAT"));
+        assert(!strcmp(lv_label_get_text(outline_label),"Chord keys"));
         for(unsigned i=0;i<STENO_SQUID_MULTI_COUNT;i++) {
             snprintf(view.prompt,sizeof(view.prompt),"%s",steno_squid_multi[i].word);
             snprintf(view.outline,sizeof(view.outline),"%s",steno_squid_multi[i].outline);

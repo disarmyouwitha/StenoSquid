@@ -83,7 +83,7 @@ int main(void) {
     assert(model.record.words[model.run.deck[1]].completed==UINT16_MAX);
     /* Both hand drills share the same rules, independent of word history. */
     steno_squid_model_init(&model);
-    steno_squid_model_hands_begin(&model);
+    steno_squid_model_hands_begin(&model, STENO_SQUID_HAND_ROUNDS);
     assert(sizeof(model.record)<4096); // New 300-word record fits one NVS sector.
     const struct steno_squid_word_stats empty_words[300]={{0}};
     assert(!steno_squid_model_answer(&model,0,true,1000));
@@ -98,7 +98,7 @@ int main(void) {
     assert(model.run.earned==70 && model.record.xp==70);
     assert(!steno_squid_model_finish(&model));
     assert(!memcmp(model.record.words,empty_words,sizeof(empty_words)));
-    steno_squid_model_hands_begin(&model);
+    steno_squid_model_hands_begin(&model, STENO_SQUID_HAND_ROUNDS);
     const unsigned previous=model.record.xp;
     for(unsigned round=0;round<30;round++) {
         assert(!steno_squid_model_hands_answer(&model,round,false,100));
